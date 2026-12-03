@@ -16,10 +16,14 @@ namespace SihyuPOSPayroll.Views.Admin.Payroll
     {
         private readonly PayrollService _payrollService = new();
         private readonly PayslipService _payslipService = new();
-        private readonly PayrollViewModel _vm = new();
+        private readonly PayrollViewModel _vm;
 
         public Payroll()
         {
+            // Wire the VM with the DB-delete delegate so single and bulk deletes
+            // are persisted automatically.
+            _vm = new PayrollViewModel(id => _payrollService.DeletePayrollById(id));
+
             try
             {
                 InitializeComponent();
@@ -51,6 +55,7 @@ namespace SihyuPOSPayroll.Views.Admin.Payroll
             {
                 var data = _payrollService.GetAllPayrolls();
                 _vm.LoadPayrolls(data);
+                UpdateKpisAndFooter(data);
             }
             catch (Exception ex)
             {
@@ -59,6 +64,45 @@ namespace SihyuPOSPayroll.Views.Admin.Payroll
                     $"Failed to load payrolls from DB.\n\n{root.GetType().Name}: {root.Message}",
                     "Database Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
+        }
+
+        private void UpdateKpisAndFooter(System.Collections.Generic.List<PayrollModel> data)
+        {
+            if (data == null || data.Count == 0)
+            {
+                KpiGross.Text        = "₱0.00";
+                KpiDeductions.Text   = "₱0.00";
+                KpiBonuses.Text      = "₱0.00";
+                KpiNet.Text          = "₱0.00";
+                KpiRecordCount.Text  = "0 records";
+                KpiDeductionBreakdown.Text = "SSS, PhilHealth, Pag-IBIG & Other";
+                FooterGross.Text      = "₱0.00";
+                FooterDeductions.Text = "₱0.00";
+                FooterNet.Text        = "₱0.00";
+                FooterCount.Text      = "0 employees";
+                return;
+            }
+
+            decimal gross      = data.Sum(p => p.GrossSalary);
+            decimal sss        = data.Sum(p => p.SssDeduction);
+            decimal philhealth = data.Sum(p => p.PhilhealthDeduction);
+            decimal pagibig    = data.Sum(p => p.PagibigDeduction);
+            decimal other      = data.Sum(p => p.OtherDeductions);
+            decimal bonus      = data.Sum(p => p.Bonus);
+            decimal net        = data.Sum(p => p.NetSalary);
+            decimal totalDed   = sss + philhealth + pagibig + other;
+
+            KpiGross.Text        = $"₱{gross:N2}";
+            KpiDeductions.Text   = $"₱{totalDed:N2}";
+            KpiBonuses.Text      = $"₱{bonus:N2}";
+            KpiNet.Text          = $"₱{net:N2}";
+            KpiRecordCount.Text  = $"{data.Count} {(data.Count == 1 ? "record" : "records")}";
+            KpiDeductionBreakdown.Text = $"SSS ₱{sss:N2}  •  PHIC ₱{philhealth:N2}  •  HDMF ₱{pagibig:N2}";
+
+            FooterGross.Text      = $"₱{gross:N2}";
+            FooterDeductions.Text = $"₱{totalDed:N2}";
+            FooterNet.Text        = $"₱{net:N2}";
+            FooterCount.Text      = $"{data.Count} {(data.Count == 1 ? "employee" : "employees")}";
         }
 
         private void SearchBox_TextChanged(object sender, TextChangedEventArgs e)
@@ -92,10 +136,18 @@ namespace SihyuPOSPayroll.Views.Admin.Payroll
             }
         }
 
-        private void EditPayroll_Click(object sender, RoutedEventArgs e)
+        private void ViewPayslip_Click(object sender, RoutedEventArgs e)
         {
             if ((sender as FrameworkElement)?.DataContext is not PayrollModel row) return;
 
+            var owner = Window.GetWindow(this);
+            var preview = new PayslipPreviewWindow(row, owner);
+            preview.ShowDialog();
+        }
+
+        private void EditPayroll_Click(object sender, RoutedEventArgs e)
+        {
+            if ((sender as FrameworkElement)?.DataContext is not PayrollModel row) return;
             try
             {
                 var editor = new AddEditPayroll(row);
@@ -211,7 +263,9 @@ namespace SihyuPOSPayroll.Views.Admin.Payroll
                 if (host == null)
                 {
                     host = new ContentControl { Name = "OverlayHost" };
-                    Grid.SetRow(host, 3); // overlay above the DataGrid row
+                    Grid.SetRow(host, 0);        // start from the very first row
+                    Grid.SetRowSpan(host, 4);    // span all 4 rows → covers the whole page
+                    Panel.SetZIndex(host, 999);  // sit above every other element
                     RootGrid.Children.Add(host);
                 }
                 host.Content = editor;
@@ -241,6 +295,27 @@ namespace SihyuPOSPayroll.Views.Admin.Payroll
                     $"Failed to close overlay.\n\n{root.GetType().Name}: {root.Message}\n\n{root.StackTrace}",
                     "Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
+        }
+
+        // ===== Single-row delete button =====
+        private void DeleteSingle_Click(object sender, RoutedEventArgs e)
+        {
+            if ((sender as FrameworkElement)?.DataContext is not PayrollModel row) return;
+            _vm.DeleteCommand.Execute(row);
+            RefreshFromDatabase();
+        }
+
+        // ===== Bulk delete (from the selection bar) =====
+        private void DeleteSelected_Click(object sender, RoutedEventArgs e)
+        {
+            _vm.DeleteSelected();
+            RefreshFromDatabase();
+        }
+
+        // ===== Clear selection =====
+        private void ClearSelection_Click(object sender, RoutedEventArgs e)
+        {
+            foreach (var p in _vm.PayrollList) p.IsSelected = false;
         }
 
         // ===== Generate Payroll =====

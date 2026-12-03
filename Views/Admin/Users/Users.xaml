@@ -239,7 +239,7 @@
                             </DataGridTemplateColumn>
 
                             <!-- Actions -->
-                            <DataGridTemplateColumn Header="ACTIONS" Width="160">
+                            <DataGridTemplateColumn Header="ACTIONS" Width="Auto" MinWidth="150">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <StackPanel Orientation="Horizontal"
@@ -248,12 +248,12 @@
                                                     Margin="0">
                                             <Button Content="Edit"
                                                     Style="{StaticResource SecondaryButton}"
-                                                    Padding="14,6" FontSize="12"
+                                                    Padding="12,6" FontSize="12"
                                                     Margin="0,0,8,0"
                                                     Click="EditUser_Click"/>
                                             <Button Content="Delete"
                                                     Style="{StaticResource DangerButton}"
-                                                    Padding="14,6" FontSize="12"
+                                                    Padding="12,6" FontSize="12"
                                                     Click="DeleteUser_Click"/>
                                         </StackPanel>
                                     </DataTemplate>

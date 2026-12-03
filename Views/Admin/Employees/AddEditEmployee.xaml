@@ -39,8 +39,8 @@
                                    Margin="0,4,0,0"/>
                     </StackPanel>
                     <!-- Close × -->
-                    <Button Content="&#xE711;"
-                            FontFamily="Segoe MDL2 Assets" FontSize="13"
+                    <Button Content="X"
+                            FontSize="13"
                             HorizontalAlignment="Right" VerticalAlignment="Top"
                             Width="32" Height="32" Padding="0"
                             Foreground="#4B6358" Cursor="Hand"

@@ -6,135 +6,203 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Input;
 using SihyuPOSPayroll.Models;
-using SihyuPOSPayroll.Helpers; // RelayCommand<T>
+using SihyuPOSPayroll.Helpers;
 
 namespace SihyuPOSPayroll.ViewModels
 {
     public class PayrollViewModel : INotifyPropertyChanged
     {
-        // Backing store of all items (unfiltered)
+        // ── Backing store ─────────────────────────────────────────────────────
         private readonly List<PayrollModel> _allPayrolls = new();
 
-        // Exposed to the DataGrid
+        // ── Exposed to DataGrid ───────────────────────────────────────────────
         public ObservableCollection<PayrollModel> PayrollList { get; } = new();
 
-        // Optional hook the host can supply to delete from DB: (payrollId) => bool success
+        // ── DB delete delegate ────────────────────────────────────────────────
         private readonly Func<int, bool>? _deleteById;
 
-        public ICommand DeleteCommand { get; }
+        // ── Commands ──────────────────────────────────────────────────────────
+        public ICommand DeleteCommand        { get; }
+        public ICommand DeleteSelectedCommand { get; }
+        public ICommand SelectAllCommand     { get; }
 
-        /// <summary>
-        /// Default: UI-only delete (no DB call). The host can still replace the collection by calling LoadPayrolls again.
-        /// </summary>
+        // ── Selection state ───────────────────────────────────────────────────
+        private bool _isAllSelected;
+        public bool IsAllSelected
+        {
+            get => _isAllSelected;
+            set
+            {
+                if (_isAllSelected == value) return;
+                _isAllSelected = value;
+                OnPropertyChanged(nameof(IsAllSelected));
+                // Propagate to every visible row
+                foreach (var p in PayrollList)
+                    p.IsSelected = value;
+                RefreshSelectionState();
+            }
+        }
+
+        private int _selectedCount;
+        public int SelectedCount
+        {
+            get => _selectedCount;
+            set { if (_selectedCount != value) { _selectedCount = value; OnPropertyChanged(nameof(SelectedCount)); OnPropertyChanged(nameof(HasSelection)); } }
+        }
+
+        public bool HasSelection => _selectedCount > 0;
+
+        // ── Constructors ──────────────────────────────────────────────────────
         public PayrollViewModel() : this(deleteById: null) { }
 
-        /// <summary>
-        /// Preferred: supply a delegate to perform DB deletion. If it returns true, the item is removed from the UI.
-        /// Usage from code-behind: new PayrollViewModel(id => _payrollService.DeletePayrollById(id));
-        /// </summary>
         public PayrollViewModel(Func<int, bool>? deleteById)
         {
             _deleteById = deleteById;
-            DeleteCommand = new RelayCommand<PayrollModel>(DeletePayroll, CanDelete);
+            DeleteCommand         = new RelayCommand<PayrollModel>(DeleteSingle, p => p != null);
+            DeleteSelectedCommand = new RelayCommand<object>(_ => DeleteSelected(), _ => HasSelection);
+            SelectAllCommand      = new RelayCommand<object>(_ => ToggleSelectAll());
         }
 
-        private bool CanDelete(PayrollModel? payroll) => payroll != null;
-
-        /// <summary>
-        /// Replace the entire data set (from DB).
-        /// </summary>
+        // ── Load / filter ─────────────────────────────────────────────────────
         public void LoadPayrolls(List<PayrollModel> payrolls)
         {
-            // Reset full list
+            // Unsubscribe old items
+            foreach (var p in _allPayrolls) p.PropertyChanged -= Row_PropertyChanged;
+
             _allPayrolls.Clear();
-            if (payrolls != null && payrolls.Count > 0)
-                _allPayrolls.AddRange(payrolls);
-
-            // Reset visible list
-            PayrollList.Clear();
-            foreach (var p in _allPayrolls)
-                PayrollList.Add(p);
-
-            OnPropertyChanged(nameof(PayrollList));
-        }
-
-        /// <summary>
-        /// Filter by employee id, name, branch, shift, or period dates (yyyy-MM-dd).
-        /// </summary>
-        public void FilterPayroll(string? filter)
-        {
-            var hasFilter = !string.IsNullOrWhiteSpace(filter);
-            var needle = (filter ?? string.Empty).Trim();
-
-            IEnumerable<PayrollModel> source = _allPayrolls;
-
-            if (hasFilter)
+            if (payrolls != null)
             {
-                var n = needle.ToLowerInvariant();
-
-                source = _allPayrolls.Where(p =>
-                    p.EmployeeId.ToString().Contains(n, StringComparison.OrdinalIgnoreCase) ||
-                    (!string.IsNullOrWhiteSpace(p.EmployeeFullName) &&
-                        p.EmployeeFullName!.ToLowerInvariant().Contains(n)) ||
-                    (!string.IsNullOrWhiteSpace(p.BranchName) &&
-                        p.BranchName!.ToLowerInvariant().Contains(n)) ||
-                    (!string.IsNullOrWhiteSpace(p.ShiftType) &&
-                        p.ShiftType!.ToLowerInvariant().Contains(n)) ||
-                    p.StartDate.ToString("yyyy-MM-dd").Contains(n, StringComparison.OrdinalIgnoreCase) ||
-                    p.EndDate.ToString("yyyy-MM-dd").Contains(n, StringComparison.OrdinalIgnoreCase)
-                );
+                foreach (var p in payrolls)
+                {
+                    p.IsSelected = false;
+                    p.PropertyChanged += Row_PropertyChanged;
+                    _allPayrolls.Add(p);
+                }
             }
 
-            PayrollList.Clear();
-            foreach (var p in source)
-                PayrollList.Add(p);
-
-            OnPropertyChanged(nameof(PayrollList));
+            RebuildList(_allPayrolls);
+            RefreshSelectionState();
         }
 
-        private void DeletePayroll(PayrollModel? payroll)
+        public void FilterPayroll(string? filter)
+        {
+            var needle = (filter ?? string.Empty).Trim().ToLowerInvariant();
+            var source = string.IsNullOrEmpty(needle)
+                ? _allPayrolls
+                : _allPayrolls.Where(p =>
+                    p.EmployeeId.ToString().Contains(needle) ||
+                    (!string.IsNullOrWhiteSpace(p.EmployeeFullName) && p.EmployeeFullName!.ToLowerInvariant().Contains(needle)) ||
+                    (!string.IsNullOrWhiteSpace(p.BranchName)       && p.BranchName!.ToLowerInvariant().Contains(needle))       ||
+                    (!string.IsNullOrWhiteSpace(p.ShiftType)         && p.ShiftType!.ToLowerInvariant().Contains(needle))        ||
+                    p.StartDate.ToString("yyyy-MM-dd").Contains(needle) ||
+                    p.EndDate.ToString("yyyy-MM-dd").Contains(needle));
+
+            RebuildList(source);
+            RefreshSelectionState();
+        }
+
+        // ── Single-row delete ─────────────────────────────────────────────────
+        private void DeleteSingle(PayrollModel? payroll)
         {
             if (payroll == null) return;
 
             var confirm = MessageBox.Show(
-                $"Are you sure you want to delete payroll for employee #{payroll.EmployeeId}?",
-                "Confirm Delete",
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Warning);
-
+                $"Delete payroll record for employee #{payroll.EmployeeId}?\nThis cannot be undone.",
+                "Confirm Delete", MessageBoxButton.YesNo, MessageBoxImage.Warning);
             if (confirm != MessageBoxResult.Yes) return;
 
-            // If a DB deleter was provided, call it
-            if (_deleteById != null)
-            {
-                var ok = false;
-                try
-                {
-                    ok = _deleteById.Invoke(payroll.Id);
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show($"Failed to delete payroll record.\n\n{ex.Message}", "Error",
-                        MessageBoxButton.OK, MessageBoxImage.Error);
-                    return;
-                }
+            if (!TryDeleteFromDb(payroll.Id)) return;
 
-                if (!ok)
-                {
-                    MessageBox.Show("Failed to delete payroll record.", "Error",
-                        MessageBoxButton.OK, MessageBoxImage.Error);
-                    return;
-                }
-            }
-
-            // Remove from in-memory lists
+            payroll.PropertyChanged -= Row_PropertyChanged;
             _allPayrolls.Remove(payroll);
             PayrollList.Remove(payroll);
+            RefreshSelectionState();
+        }
 
+        // ── Bulk delete (all checked rows) ────────────────────────────────────
+        public void DeleteSelected()
+        {
+            var targets = PayrollList.Where(p => p.IsSelected).ToList();
+            if (targets.Count == 0) return;
+
+            var confirm = MessageBox.Show(
+                $"Delete {targets.Count} selected payroll record{(targets.Count > 1 ? "s" : "")}?\nThis cannot be undone.",
+                "Confirm Delete", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+            if (confirm != MessageBoxResult.Yes) return;
+
+            var failed = 0;
+            foreach (var p in targets)
+            {
+                if (!TryDeleteFromDb(p.Id)) { failed++; continue; }
+                p.PropertyChanged -= Row_PropertyChanged;
+                _allPayrolls.Remove(p);
+                PayrollList.Remove(p);
+            }
+
+            if (failed > 0)
+                MessageBox.Show($"{failed} record(s) could not be deleted.", "Partial Failure",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+
+            RefreshSelectionState();
+        }
+
+        // ── Select-all toggle ─────────────────────────────────────────────────
+        private void ToggleSelectAll()
+        {
+            bool newState = !PayrollList.All(p => p.IsSelected);
+            foreach (var p in PayrollList) p.IsSelected = newState;
+            _isAllSelected = newState;
+            OnPropertyChanged(nameof(IsAllSelected));
+            RefreshSelectionState();
+        }
+
+        // ── Row checkbox changed ──────────────────────────────────────────────
+        private void Row_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(PayrollModel.IsSelected))
+                RefreshSelectionState();
+        }
+
+        private void RefreshSelectionState()
+        {
+            SelectedCount = PayrollList.Count(p => p.IsSelected);
+
+            bool allChecked = PayrollList.Count > 0 && PayrollList.All(p => p.IsSelected);
+            if (_isAllSelected != allChecked)
+            {
+                _isAllSelected = allChecked;
+                OnPropertyChanged(nameof(IsAllSelected));
+            }
+        }
+
+        // ── Helpers ───────────────────────────────────────────────────────────
+        private bool TryDeleteFromDb(int id)
+        {
+            if (_deleteById == null) return true; // UI-only mode
+            try
+            {
+                var ok = _deleteById(id);
+                if (!ok)
+                    MessageBox.Show($"Failed to delete record #{id}.", "Error",
+                        MessageBoxButton.OK, MessageBoxImage.Error);
+                return ok;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error deleting record #{id}.\n\n{ex.Message}", "Error",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+                return false;
+            }
+        }
+
+        private void RebuildList(IEnumerable<PayrollModel> source)
+        {
+            PayrollList.Clear();
+            foreach (var p in source) PayrollList.Add(p);
             OnPropertyChanged(nameof(PayrollList));
         }
 
-        // ===== INotifyPropertyChanged =====
+        // ── INotifyPropertyChanged ────────────────────────────────────────────
         public event PropertyChangedEventHandler? PropertyChanged;
         protected virtual void OnPropertyChanged(string propertyName) =>
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));

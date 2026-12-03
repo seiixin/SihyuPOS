@@ -126,27 +126,31 @@
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
-                    <DataGridTemplateColumn Header="Actions" Width="280">
+                    <DataGridTemplateColumn Header="Actions" Width="Auto" MinWidth="240">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                                     <Button Content="Approve"
                                             Style="{StaticResource PrimaryButton}"
+                                            Padding="12,6"
                                             Margin="0,0,6,0"
                                             Command="{Binding DataContext.ApproveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             CommandParameter="{Binding}"/>
                                     <Button Content="Deny"
                                             Style="{StaticResource SecondaryButton}"
+                                            Padding="12,6"
                                             Margin="0,0,6,0"
                                             Command="{Binding DataContext.DenyCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             CommandParameter="{Binding}"/>
                                     <Button Content="Done"
                                             Style="{StaticResource SecondaryButton}"
+                                            Padding="12,6"
                                             Margin="0,0,6,0"
                                             Command="{Binding DataContext.DoneCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             CommandParameter="{Binding}"/>
                                     <Button Content="Delete"
                                             Style="{StaticResource DangerButton}"
+                                            Padding="12,6"
                                             Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             CommandParameter="{Binding}"/>
                                 </StackPanel>

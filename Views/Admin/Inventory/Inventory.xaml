@@ -118,10 +118,7 @@
                         BorderBrush="#EBF7F1" BorderThickness="1"
                         Grid.Column="0">
                     <Grid>
-                        <TextBlock Text="&#xE943;" FontFamily="Segoe MDL2 Assets"
-                                   FontSize="13" Foreground="#15803D"
-                                   VerticalAlignment="Center" HorizontalAlignment="Left"
-                                   Margin="12,0,0,0"/>
+                        
                         <TextBox x:Name="QuickAddBarcodeBox"
                                  Background="Transparent" BorderThickness="0"
                                  Foreground="#111827"
@@ -161,7 +158,7 @@
 
                     <TextBlock x:Name="LookupHintText" Text="" Foreground="#15803D"
                                VerticalAlignment="Center" Margin="0,0,12,0" FontWeight="Medium"/>
-                    <Button Content="Quick Add +" Click="QuickAddBarcode_Click"
+                    <Button Content="Quick Scan +" Click="QuickAddBarcode_Click"
                             Style="{StaticResource PrimaryButton}"/>
                 </StackPanel>
             </Grid>
@@ -446,18 +443,22 @@
                                                Header="Expiry Date"
                                                Binding="{Binding ExpiryDate, StringFormat=\{0:yyyy-MM-dd\}}"
                                                Width="*"/>
-                            <DataGridTemplateColumn Header="Actions" Width="120">
+                            <DataGridTemplateColumn Header="Actions" Width="Auto" MinWidth="150">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal"
+                                                    HorizontalAlignment="Center"
+                                                    Margin="4,0">
                                             <Button Content="Edit"
                                                     Style="{StaticResource SecondaryButton}"
-                                                    Margin="0,0,8,0"
+                                                    Padding="12,6"
+                                                    Margin="0,0,6,0"
                                                     Command="{Binding DataContext.EditItemCommand,
                                                               RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                     CommandParameter="{Binding}"/>
                                             <Button Content="Delete"
                                                     Style="{StaticResource DangerButton}"
+                                                    Padding="12,6"
                                                     Command="{Binding DataContext.DeleteItemCommand,
                                                               RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                     CommandParameter="{Binding}"/>

@@ -94,16 +94,18 @@
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
-                    <DataGridTemplateColumn Header="Actions" Width="200">
+                    <DataGridTemplateColumn Header="Actions" Width="Auto" MinWidth="150">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                                     <Button Content="Edit"
                                             Style="{StaticResource SecondaryButton}"
+                                            Padding="12,6"
                                             Margin="0,0,6,0"
                                             Click="EditTable_Click"/>
                                     <Button Content="Delete"
                                             Style="{StaticResource DangerButton}"
+                                            Padding="12,6"
                                             Click="DeleteTable_Click"/>
                                 </StackPanel>
                             </DataTemplate>

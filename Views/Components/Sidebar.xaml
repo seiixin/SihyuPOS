@@ -40,16 +40,16 @@
                 <Border Grid.Row="0" Padding="20,28,20,24">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
 
-                        <!-- Bright lime ring logo -->
-                        <Border Width="38" Height="38" CornerRadius="19"
-                                BorderBrush="#A3FF6B" BorderThickness="2.5"
-                                Margin="0,0,12,0" Background="Transparent">
-                            <Border CornerRadius="17" ClipToBounds="True">
-                                <Image Source="pack://application:,,,/assets/SihyuPOS-Logo.png"
-                                       Stretch="UniformToFill"
-                                       RenderOptions.BitmapScalingMode="HighQuality"/>
-                            </Border>
-                        </Border>
+                        <!-- Logo — circular image using Ellipse + ImageBrush -->
+                        <Ellipse Width="36" Height="36"
+                                 Margin="0,0,12,0"
+                                 Stroke="#A3FF6B" StrokeThickness="2.5">
+                            <Ellipse.Fill>
+                                <ImageBrush ImageSource="pack://application:,,,/assets/SihyuPOS-Logo.png"
+                                            Stretch="UniformToFill"
+                                            RenderOptions.BitmapScalingMode="HighQuality"/>
+                            </Ellipse.Fill>
+                        </Ellipse>
 
                         <TextBlock Text="SariQuick"
                                    FontSize="19" FontWeight="Bold"

@@ -557,23 +557,17 @@ namespace SihyuPOSPayroll.Data
                     ('Admin', 'Permissions'),
                     ('Admin', 'Positions'),
                     ('Admin', 'Payroll'),
-                    ('Admin', 'Menu'),
                     ('Admin', 'Receipts'),
-                    ('Admin', 'Orders'),
                     ('Admin', 'POS'),
-                    ('Admin', 'Tables'),
                     ('Admin', 'Sales'),
                     ('Admin', 'Attendance'),
-                    ('Admin', 'PayslipRequests'),
-                    ('Admin', 'Settings');
+                    ('Admin', 'PayslipRequests');
 
                 -- Cashier: POS-facing modules
                 INSERT OR IGNORE INTO role_permissions (role_name, module_key) VALUES
                     ('Cashier', 'POS'),
                     ('Cashier', 'Inventory'),
-                    ('Cashier', 'Receipts'),
-                    ('Cashier', 'Orders'),
-                    ('Cashier', 'Tables');
+                    ('Cashier', 'Receipts');
 
                 -- Employee: self-service modules
                 INSERT OR IGNORE INTO role_permissions (role_name, module_key) VALUES

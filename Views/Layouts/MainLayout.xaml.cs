@@ -35,7 +35,7 @@ namespace SihyuPOSPayroll.Views.Layouts
 
             // Flip the arrow icon: ← when open, → when collapsed
             if (ToggleIcon != null)
-                ToggleIcon.Text = isSidebarVisible ? "\uE76B" : "\uE76C";
+                ToggleIcon.Text = isSidebarVisible ? "‹" : "›";
 
             if (SidebarToggleBtn != null)
                 SidebarToggleBtn.ToolTip = isSidebarVisible ? "Collapse sidebar" : "Expand sidebar";

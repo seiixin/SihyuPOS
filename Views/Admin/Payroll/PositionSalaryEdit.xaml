@@ -78,18 +78,20 @@
                                             IsReadOnly="True"
                                             Binding="{Binding UpdatedAt, StringFormat=\{0:yyyy-MM-dd HH:mm\}}"/>
 
-                        <DataGridTemplateColumn Header="Actions" Width="120">
+                        <DataGridTemplateColumn Header="Actions" Width="Auto" MinWidth="150">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                                         <Button Content="Edit"
                                                 ToolTip="Edit"
                                                 Style="{StaticResource SecondaryButton}"
+                                                Padding="12,6"
                                                 Margin="0,0,8,0"
                                                 Click="EditRow_Click"/>
                                         <Button Content="Delete"
                                                 ToolTip="Delete"
                                                 Style="{StaticResource DangerButton}"
+                                                Padding="12,6"
                                                 Click="DeleteRow_Click"/>
                                     </StackPanel>
                                 </DataTemplate>

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
@@ -92,7 +92,7 @@ namespace SihyuPOSPayroll
             vm.Email = hasText ? tb.Text : string.Empty;
         }
 
-        private void PasswordBox_PasswordChanged(object sender, RoutedEventArgs e)
+         private void PasswordBox_PasswordChanged(object sender, RoutedEventArgs e)
         {
             if (PasswordPlaceholder != null)
                 PasswordPlaceholder.Visibility =
@@ -100,6 +100,45 @@ namespace SihyuPOSPayroll
 
             if (DataContext is LoginViewModel vm)
                 vm.Password = PasswordBox.Password;
+
+            if (PasswordTextBox != null && PasswordTextBox.Text != PasswordBox.Password)
+                PasswordTextBox.Text = PasswordBox.Password;
+        }
+
+        private void PasswordTextBox_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+        {
+            if (PasswordPlaceholder != null)
+                PasswordPlaceholder.Visibility =
+                    string.IsNullOrEmpty(PasswordTextBox.Text) ? Visibility.Visible : Visibility.Hidden;
+
+            if (DataContext is LoginViewModel vm)
+                vm.Password = PasswordTextBox.Text;
+
+            if (PasswordBox != null && PasswordBox.Password != PasswordTextBox.Text)
+                PasswordBox.Password = PasswordTextBox.Text;
+        }
+
+        private void TogglePassword_Click(object sender, RoutedEventArgs e)
+        {
+            _isPasswordVisible = !_isPasswordVisible;
+
+            if (_isPasswordVisible)
+            {
+                PasswordTextBox.Text       = PasswordBox.Password;
+                PasswordBox.Visibility     = Visibility.Collapsed;
+                PasswordTextBox.Visibility = Visibility.Visible;
+                PasswordTextBox.Focus();
+                PasswordTextBox.CaretIndex = PasswordTextBox.Text.Length;
+            }
+            else
+            {
+                PasswordBox.Password       = PasswordTextBox.Text;
+                PasswordTextBox.Visibility = Visibility.Collapsed;
+                PasswordBox.Visibility     = Visibility.Visible;
+                PasswordBox.Focus();
+            }
+
+            EyeIcon.Text = _isPasswordVisible ? "Hide" : "Show";
         }
 
         private void LoginButton_Click(object sender, RoutedEventArgs e)
@@ -113,12 +152,6 @@ namespace SihyuPOSPayroll
                 ErrorBanner.Visibility = hasError ? Visibility.Visible : Visibility.Collapsed;
                 if (hasError) ErrorText.Text = loginVm.ErrorMessage;
             }
-        }
-
-        private void TogglePassword_Click(object sender, RoutedEventArgs e)
-        {
-            _isPasswordVisible = !_isPasswordVisible;
-            EyeIcon.Text = _isPasswordVisible ? "\uED1A" : "\uE7B3";
         }
     }
 }

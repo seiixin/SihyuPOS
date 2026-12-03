@@ -140,11 +140,12 @@
                     <DataGridTextColumn Header="Table"      Binding="{Binding TableNumber}" Width="1.2*" Visibility="Collapsed"/>
                     <DataGridTextColumn Header="Date"       Binding="{Binding Date}"       Width="2*"/>
                     <DataGridTextColumn Header="Amount"     Binding="{Binding Amount, StringFormat=₱{0:N2}}" Width="1.2*"/>
-                    <DataGridTemplateColumn Header="Actions" Width="1.2*">
+                    <DataGridTemplateColumn Header="Actions" Width="Auto" MinWidth="90">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="4,0">
                                     <Button Content="Print"
+                                            Padding="12,6"
                                             Command="{Binding DataContext.PrintCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             CommandParameter="{Binding ReceiptId}"
                                             Style="{StaticResource PrimaryButton}"/>

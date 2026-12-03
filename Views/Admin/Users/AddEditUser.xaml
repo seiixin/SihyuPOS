@@ -32,8 +32,7 @@
                                Margin="0,4,0,0" TextWrapping="Wrap"/>
                 </StackPanel>
                 <!-- Close × button -->
-                <Button Content="&#xE711;"
-                        FontFamily="Segoe MDL2 Assets"
+                <Button Content="X"
                         FontSize="13"
                         HorizontalAlignment="Right"
                         VerticalAlignment="Top"

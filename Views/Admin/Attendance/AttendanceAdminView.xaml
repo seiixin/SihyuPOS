@@ -303,8 +303,8 @@
                                 <DataGridTextColumn Header="ID"          Binding="{Binding Id}"                                              IsReadOnly="True" Width="*"/>
                                 <DataGridTextColumn Header="Employee ID" Binding="{Binding EmployeeId, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"    Width="*"/>
                                 <DataGridTextColumn Header="Date"        Binding="{Binding Date, StringFormat=\{0:yyyy-MM-dd\}}"                              Width="*"/>
-                                <DataGridTextColumn Header="Time In"     Binding="{Binding TimeIn, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"         Width="*"/>
-                                <DataGridTextColumn Header="Time Out"    Binding="{Binding TimeOut, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"        Width="*"/>
+                                <DataGridTextColumn Header="Time In"     Binding="{Binding DateTimeIn,  StringFormat=\{0:hh:mm tt\}, TargetNullValue='—'}"  IsReadOnly="True" Width="*"/>
+                                <DataGridTextColumn Header="Time Out"    Binding="{Binding DateTimeOut, StringFormat=\{0:hh:mm tt\}, TargetNullValue='—'}" IsReadOnly="True" Width="*"/>
                                 <DataGridTextColumn Header="Status"      Binding="{Binding Status, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"         Width="*"/>
                             </DataGrid.Columns>
                         </DataGrid>

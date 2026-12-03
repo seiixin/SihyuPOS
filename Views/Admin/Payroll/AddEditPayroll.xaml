@@ -4,112 +4,553 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Background="{StaticResource BackgroundDarkBrush}">
 
-    <!-- semi-transparent overlay -->
-    <Border Style="{StaticResource CardBorder}" Width="400" VerticalAlignment="Center" HorizontalAlignment="Center">
-        <!-- Scrollable content -->
-        <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="500">
-            <StackPanel>
-                <!-- Title -->
-                <TextBlock x:Name="TitleText"
-                           Text="Add / Edit Payroll"
-                           FontSize="20"
-                           FontWeight="Bold"
-                           Foreground="{StaticResource TextPrimaryBrush}"
-                           Margin="0,0,0,20"
-                           TextAlignment="Center"/>
+    <!-- Full-screen semi-transparent overlay -->
+    <Grid>
+        <!-- Dim backdrop -->
+        <Rectangle Fill="#80000000"/>
 
-                <!-- Employee -->
-                <TextBlock Text="Employee:" FontWeight="Bold" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4"/>
-                <ComboBox x:Name="EmployeeComboBox"
-                          Margin="0,0,0,16"
-                          SelectedValuePath="Id"
-                          ItemsSource="{Binding Employees}">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock Text="{Binding FullName}" Foreground="#111827" FontSize="13"/>
-                        </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
+        <!-- Centered modal card -->
+        <Border Background="#F7FCFA"
+                BorderBrush="#A5D6BE"
+                BorderThickness="1"
+                CornerRadius="14"
+                Width="620"
+                MaxHeight="740"
+                VerticalAlignment="Center"
+                HorizontalAlignment="Center">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="40" Color="#0A3D2B" ShadowDepth="0" Opacity="0.18"/>
+            </Border.Effect>
 
-                <!-- Start Date -->
-                <TextBlock Text="Start Date:" FontWeight="Bold" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4"/>
-                <DatePicker x:Name="StartDatePicker"
-                            Margin="0,0,0,16"/>
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>  <!-- Header -->
+                    <RowDefinition Height="*"/>      <!-- Scrollable body -->
+                    <RowDefinition Height="Auto"/>  <!-- Footer -->
+                </Grid.RowDefinitions>
 
-                <!-- End Date -->
-                <TextBlock Text="End Date:" FontWeight="Bold" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4"/>
-                <DatePicker x:Name="EndDatePicker"
-                            Margin="0,0,0,16"/>
+                <!-- ── HEADER ──────────────────────────────────────────────── -->
+                <Border Grid.Row="0"
+                        Background="#EBF7F1"
+                        BorderBrush="#A5D6BE"
+                        BorderThickness="0,0,0,1"
+                        CornerRadius="14,14,0,0"
+                        Padding="22,16,16,16">
+                    <Grid>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <!-- Icon badge -->
+                            <Border Background="#15803D" CornerRadius="8"
+                                    Width="34" Height="34" Margin="0,0,12,0">
+                                <TextBlock Text="&#xE8A5;"
+                                           FontFamily="Segoe MDL2 Assets"
+                                           FontSize="15" Foreground="White"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"/>
+                            </Border>
+                            <!-- Title + subtitle -->
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock x:Name="TitleText"
+                                           Text="Add Payroll Record"
+                                           FontSize="16" FontWeight="Bold"
+                                           Foreground="#111827"/>
+                                <TextBlock Text="Enter attendance, earnings, and Philippine statutory contributions."
+                                           FontSize="11" Foreground="#4B6358"
+                                           Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </StackPanel>
 
-                <!-- Total Days Worked (auto) -->
-                <TextBlock Text="Total Days Worked:" FontWeight="Bold" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4"/>
-                <TextBox x:Name="DaysWorkedTextBox"
-                         Margin="0,0,0,4"
-                         IsReadOnly="True"
-                         IsEnabled="False"
-                         ToolTip="Auto-calculated from attendance (count of shifts with both time in &amp; time out)."/>
-                <TextBlock Text="(Auto-calculated from attendance)"
-                           Foreground="{StaticResource TextMutedBrush}"
-                           FontStyle="Italic"
-                           FontSize="12"
-                           Margin="0,0,0,16"/>
+                        <!-- Close × button -->
+                        <Button HorizontalAlignment="Right" VerticalAlignment="Top"
+                                Width="30" Height="30" Cursor="Hand"
+                                Click="Cancel_Click">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="Bd" Background="Transparent" CornerRadius="6">
+                                        <TextBlock Text="&#xE711;"
+                                                   FontFamily="Segoe MDL2 Assets"
+                                                   FontSize="12" Foreground="#4B6358"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="#A5D6BE"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                    </Grid>
+                </Border>
 
-                <!-- Gross Salary -->
-                <TextBlock Text="Gross Salary:" FontWeight="Bold" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4"/>
-                <TextBox x:Name="GrossSalaryTextBox"
-                         Margin="0,0,0,16"/>
+                <!-- ── SCROLLABLE BODY ─────────────────────────────────────── -->
+                <ScrollViewer Grid.Row="1"
+                              VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled"
+                              Padding="22,18,22,4">
+                    <StackPanel>
 
-                <!-- Deductions -->
-                <TextBlock Text="SSS Deduction:" FontWeight="Bold" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4"/>
-                <TextBox x:Name="SSSTextBox"
-                         Margin="0,0,0,16"/>
+                        <!-- ROW 1: Employee ID + Full Name -->
+                        <Grid Margin="0,0,0,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="160"/>
+                                <ColumnDefinition Width="14"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
 
-                <TextBlock Text="PhilHealth Deduction:" FontWeight="Bold" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4"/>
-                <TextBox x:Name="PhilhealthTextBox"
-                         Margin="0,0,0,16"/>
+                            <!-- Employee ID -->
+                            <StackPanel Grid.Column="0">
+                                <TextBlock FontSize="11" FontWeight="SemiBold"
+                                           Foreground="#4B6358" Margin="0,0,0,5">
+                                    <Run Text="Employee ID"/>
+                                    <Run Text=" *" Foreground="#DC2626"/>
+                                </TextBlock>
+                                <Border Background="White" CornerRadius="8"
+                                        BorderBrush="#A5D6BE" BorderThickness="1" Height="38">
+                                    <TextBox x:Name="EmpIdTextBox"
+                                             Background="Transparent" BorderThickness="0"
+                                             Foreground="#111827" FontSize="13"
+                                             Padding="12,0" VerticalContentAlignment="Center"
+                                             CaretBrush="#15803D"
+                                             PreviewTextInput="NumericOnly_PreviewTextInput"
+                                             LostFocus="EmpIdTextBox_LostFocus"/>
+                                </Border>
+                            </StackPanel>
 
-                <TextBlock Text="Pag-IBIG Deduction:" FontWeight="Bold" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4"/>
-                <TextBox x:Name="PagibigTextBox"
-                         Margin="0,0,0,16"/>
+                            <!-- Full Name -->
+                            <StackPanel Grid.Column="2">
+                                <TextBlock FontSize="11" FontWeight="SemiBold"
+                                           Foreground="#4B6358" Margin="0,0,0,5">
+                                    <Run Text="Full Name"/>
+                                    <Run Text=" *" Foreground="#DC2626"/>
+                                </TextBlock>
+                                <Border Background="White" CornerRadius="8"
+                                        BorderBrush="#A5D6BE" BorderThickness="1" Height="38">
+                                    <TextBox x:Name="EmpNameTextBox"
+                                             Background="Transparent" BorderThickness="0"
+                                             Foreground="#111827" FontSize="13"
+                                             Padding="12,0" VerticalContentAlignment="Center"
+                                             CaretBrush="#15803D"/>
+                                </Border>
+                            </StackPanel>
+                        </Grid>
 
-                <TextBlock Text="Other Deductions:" FontWeight="Bold" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4"/>
-                <TextBox x:Name="OtherDeductionsTextBox"
-                         Margin="0,0,0,16"/>
+                        <!-- ROW 2: Position / Role | Pay Period | Days Worked -->
+                        <Grid Margin="0,0,0,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="14"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="14"/>
+                                <ColumnDefinition Width="130"/>
+                            </Grid.ColumnDefinitions>
 
-                <!-- Bonus -->
-                <TextBlock Text="Bonus:" FontWeight="Bold" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4"/>
-                <TextBox x:Name="BonusTextBox"
-                         Margin="0,0,0,16"/>
+                            <!-- Position / Role -->
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Position / Role"
+                                           FontSize="11" FontWeight="SemiBold"
+                                           Foreground="#4B6358" Margin="0,0,0,5"/>
+                                <Border Background="White" CornerRadius="8"
+                                        BorderBrush="#A5D6BE" BorderThickness="1" Height="38">
+                                    <ComboBox x:Name="PositionComboBox"
+                                              Background="Transparent" BorderThickness="0"
+                                              FontSize="13" Foreground="#111827"
+                                              VerticalContentAlignment="Center"
+                                              Padding="8,0"
+                                              SelectionChanged="PositionComboBox_SelectionChanged"/>
+                                </Border>
+                            </StackPanel>
 
-                <!-- Net Salary (Readonly) -->
-                <TextBlock Text="Net Salary:" FontWeight="Bold" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4"/>
-                <TextBox x:Name="NetSalaryTextBox"
-                         Margin="0,0,0,16"
-                         IsReadOnly="True"/>
+                            <!-- Pay Period -->
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Pay Period"
+                                           FontSize="11" FontWeight="SemiBold"
+                                           Foreground="#4B6358" Margin="0,0,0,5"/>
+                                <Border Background="White" CornerRadius="8"
+                                        BorderBrush="#A5D6BE" BorderThickness="1" Height="38">
+                                    <ComboBox x:Name="PeriodComboBox"
+                                              Background="Transparent" BorderThickness="0"
+                                              FontSize="13" Foreground="#111827"
+                                              VerticalContentAlignment="Center"
+                                              Padding="8,0"
+                                              SelectionChanged="PeriodComboBox_SelectionChanged">
+                                        <ComboBoxItem Content="First Half (Nov 1-15)" Tag="FirstHalf"/>
+                                        <ComboBoxItem Content="Second Half (Nov 16-30)" Tag="SecondHalf"/>
+                                    </ComboBox>
+                                </Border>
+                            </StackPanel>
 
-                <!-- Branch Name -->
-                <TextBlock Text="Branch Name:" FontWeight="Bold" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4"/>
-                <TextBox x:Name="BranchNameTextBox"
-                         Margin="0,0,0,16"/>
+                            <!-- Days Worked -->
+                            <StackPanel Grid.Column="4">
+                                <TextBlock FontSize="11" FontWeight="SemiBold"
+                                           Foreground="#4B6358" Margin="0,0,0,5">
+                                    <Run Text="Days Worked"/>
+                                    <Run Text=" *" Foreground="#DC2626"/>
+                                </TextBlock>
+                                <Border Background="#EBF7F1" CornerRadius="8"
+                                        BorderBrush="#A5D6BE" BorderThickness="1" Height="38">
+                                    <TextBox x:Name="DaysWorkedTextBox"
+                                             Background="Transparent" BorderThickness="0"
+                                             Foreground="#111827" FontSize="13" FontWeight="SemiBold"
+                                             Padding="12,0" VerticalContentAlignment="Center"
+                                             CaretBrush="#15803D"
+                                             IsReadOnly="True"
+                                             ToolTip="Auto-calculated from attendance (complete shifts with time in &amp; time out)"/>
+                                </Border>
+                            </StackPanel>
+                        </Grid>
 
-                <!-- Shift Type -->
-                <TextBlock Text="Shift Type:" FontWeight="Bold" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4"/>
-                <TextBox x:Name="ShiftTypeTextBox"
-                         Margin="0,0,0,16"/>
+                        <!-- ROW 3: Period Start | Period End | Daily Rate — tinted info band -->
+                        <Border Background="#EBF7F1" CornerRadius="10"
+                                BorderBrush="#A5D6BE" BorderThickness="1"
+                                Padding="14,12" Margin="0,0,0,16">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="14"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="14"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
 
-                <!-- Buttons -->
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                    <Button Content="Cancel"
-                            Style="{StaticResource SecondaryButton}"
-                            Margin="0,0,8,0"
-                            Click="Cancel_Click"/>
+                                <!-- Period Start -->
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Period Start"
+                                               FontSize="11" FontWeight="SemiBold"
+                                               Foreground="#4B6358" Margin="0,0,0,5"/>
+                                    <Border Background="White" CornerRadius="6"
+                                            BorderBrush="#A5D6BE" BorderThickness="1" Height="34">
+                                        <DatePicker x:Name="StartDatePicker"
+                                                    Background="Transparent"
+                                                    BorderThickness="0"
+                                                    FontSize="12" Foreground="#111827"
+                                                    SelectedDateChanged="RecalcInputs_Changed"/>
+                                    </Border>
+                                </StackPanel>
 
-                    <Button x:Name="SaveButton"
-                            Content="Save"
-                            Style="{StaticResource PrimaryButton}"
-                            Click="Save_Click"/>
-                </StackPanel>
-            </StackPanel>
-        </ScrollViewer>
-    </Border>
+                                <!-- Period End -->
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Period End"
+                                               FontSize="11" FontWeight="SemiBold"
+                                               Foreground="#4B6358" Margin="0,0,0,5"/>
+                                    <Border Background="White" CornerRadius="6"
+                                            BorderBrush="#A5D6BE" BorderThickness="1" Height="34">
+                                        <DatePicker x:Name="EndDatePicker"
+                                                    Background="Transparent"
+                                                    BorderThickness="0"
+                                                    FontSize="12" Foreground="#111827"
+                                                    SelectedDateChanged="RecalcInputs_Changed"/>
+                                    </Border>
+                                </StackPanel>
+
+                                <!-- Daily Rate -->
+                                <StackPanel Grid.Column="4">
+                                    <TextBlock Text="Daily Rate (₱)"
+                                               FontSize="11" FontWeight="SemiBold"
+                                               Foreground="#4B6358" Margin="0,0,0,5"/>
+                                    <Border Background="White" CornerRadius="6"
+                                            BorderBrush="#A5D6BE" BorderThickness="1" Height="34">
+                                        <TextBox x:Name="DailyRateTextBox"
+                                                 Background="Transparent" BorderThickness="0"
+                                                 Foreground="#111827" FontSize="12"
+                                                 Padding="10,0" VerticalContentAlignment="Center"
+                                                 CaretBrush="#15803D"
+                                                 TextChanged="DeductionField_TextChanged"
+                                                 PreviewTextInput="DecimalOnly_PreviewTextInput"/>
+                                    </Border>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <!-- ROW 4: EARNINGS section header + Auto-Compute button -->
+                        <Grid Margin="0,0,0,8">
+                            <TextBlock Text="EARNINGS"
+                                       FontSize="10" FontWeight="Bold"
+                                       Foreground="#4B6358"
+                                       VerticalAlignment="Center"/>
+
+                            <!-- Auto-Compute PH Statutory Deductions -->
+                            <Button x:Name="AutoComputeBtn"
+                                    HorizontalAlignment="Right"
+                                    Height="28" Cursor="Hand"
+                                    Click="AutoCompute_Click">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="Bd"
+                                                Background="#EBF7F1"
+                                                BorderBrush="#A5D6BE"
+                                                BorderThickness="1"
+                                                CornerRadius="7"
+                                                Padding="10,0">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <TextBlock Text="&#xE8EF;"
+                                                           FontFamily="Segoe MDL2 Assets"
+                                                           FontSize="11" Foreground="#15803D"
+                                                           VerticalAlignment="Center"
+                                                           Margin="0,0,6,0"/>
+                                                <TextBlock Text="Auto-Compute PH Statutory Deductions"
+                                                           FontSize="11" FontWeight="SemiBold"
+                                                           Foreground="#15803D"
+                                                           VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Bd" Property="Background" Value="#D1FAE5"/>
+                                            </Trigger>
+                                            <Trigger Property="IsPressed" Value="True">
+                                                <Setter TargetName="Bd" Property="Opacity" Value="0.8"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                            </Button>
+                        </Grid>
+
+                        <!-- ROW 5: Gross Salary | Bonus/Allowance -->
+                        <Grid Margin="0,0,0,16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="14"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Gross Salary -->
+                            <StackPanel Grid.Column="0">
+                                <TextBlock FontSize="11" FontWeight="SemiBold"
+                                           Foreground="#4B6358" Margin="0,0,0,5">
+                                    <Run Text="Gross Salary (₱)"/>
+                                </TextBlock>
+                                <Border Background="White" CornerRadius="8"
+                                        BorderBrush="#A5D6BE" BorderThickness="1" Height="38">
+                                    <TextBox x:Name="GrossSalaryTextBox"
+                                             Background="Transparent" BorderThickness="0"
+                                             Foreground="#111827" FontSize="13" FontWeight="SemiBold"
+                                             Padding="12,0" VerticalContentAlignment="Center"
+                                             CaretBrush="#15803D"
+                                             TextChanged="DeductionField_TextChanged"
+                                             PreviewTextInput="DecimalOnly_PreviewTextInput"/>
+                                </Border>
+                            </StackPanel>
+
+                            <!-- Bonus / Allowance -->
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Bonus / Allowance (₱)"
+                                           FontSize="11" FontWeight="SemiBold"
+                                           Foreground="#4B6358" Margin="0,0,0,5"/>
+                                <Border Background="White" CornerRadius="8"
+                                        BorderBrush="#A5D6BE" BorderThickness="1" Height="38">
+                                    <TextBox x:Name="BonusTextBox"
+                                             Background="Transparent" BorderThickness="0"
+                                             Foreground="#111827" FontSize="13"
+                                             Padding="12,0" VerticalContentAlignment="Center"
+                                             CaretBrush="#15803D"
+                                             TextChanged="DeductionField_TextChanged"
+                                             PreviewTextInput="DecimalOnly_PreviewTextInput"/>
+                                </Border>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- ROW 6: STATUTORY & OTHER DEDUCTIONS header -->
+                        <TextBlock Text="STATUTORY &amp; OTHER DEDUCTIONS (₱)"
+                                   FontSize="10" FontWeight="Bold"
+                                   Foreground="#4B6358" Margin="0,0,0,8"/>
+
+                        <!-- ROW 7: SSS | PhilHealth | Pag-IBIG | Other Ded. -->
+                        <Grid Margin="0,0,0,16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- SSS -->
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="SSS"
+                                           FontSize="11" FontWeight="SemiBold"
+                                           Foreground="#4B6358" Margin="0,0,0,5"/>
+                                <Border Background="White" CornerRadius="8"
+                                        BorderBrush="#A5D6BE" BorderThickness="1" Height="36">
+                                    <TextBox x:Name="SSSTextBox"
+                                             Background="Transparent" BorderThickness="0"
+                                             Foreground="#111827" FontSize="13"
+                                             Padding="10,0" VerticalContentAlignment="Center"
+                                             CaretBrush="#15803D"
+                                             TextChanged="DeductionField_TextChanged"
+                                             PreviewTextInput="DecimalOnly_PreviewTextInput"/>
+                                </Border>
+                            </StackPanel>
+
+                            <!-- PhilHealth -->
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="PhilHealth"
+                                           FontSize="11" FontWeight="SemiBold"
+                                           Foreground="#4B6358" Margin="0,0,0,5"/>
+                                <Border Background="White" CornerRadius="8"
+                                        BorderBrush="#A5D6BE" BorderThickness="1" Height="36">
+                                    <TextBox x:Name="PhilhealthTextBox"
+                                             Background="Transparent" BorderThickness="0"
+                                             Foreground="#111827" FontSize="13"
+                                             Padding="10,0" VerticalContentAlignment="Center"
+                                             CaretBrush="#15803D"
+                                             TextChanged="DeductionField_TextChanged"
+                                             PreviewTextInput="DecimalOnly_PreviewTextInput"/>
+                                </Border>
+                            </StackPanel>
+
+                            <!-- Pag-IBIG -->
+                            <StackPanel Grid.Column="4">
+                                <TextBlock Text="Pag-IBIG"
+                                           FontSize="11" FontWeight="SemiBold"
+                                           Foreground="#4B6358" Margin="0,0,0,5"/>
+                                <Border Background="White" CornerRadius="8"
+                                        BorderBrush="#A5D6BE" BorderThickness="1" Height="36">
+                                    <TextBox x:Name="PagibigTextBox"
+                                             Background="Transparent" BorderThickness="0"
+                                             Foreground="#111827" FontSize="13"
+                                             Padding="10,0" VerticalContentAlignment="Center"
+                                             CaretBrush="#15803D"
+                                             TextChanged="DeductionField_TextChanged"
+                                             PreviewTextInput="DecimalOnly_PreviewTextInput"/>
+                                </Border>
+                            </StackPanel>
+
+                            <!-- Other Ded. -->
+                            <StackPanel Grid.Column="6">
+                                <TextBlock Text="Other Ded."
+                                           FontSize="11" FontWeight="SemiBold"
+                                           Foreground="#4B6358" Margin="0,0,0,5"/>
+                                <Border Background="White" CornerRadius="8"
+                                        BorderBrush="#A5D6BE" BorderThickness="1" Height="36">
+                                    <TextBox x:Name="OtherDeductionsTextBox"
+                                             Background="Transparent" BorderThickness="0"
+                                             Foreground="#111827" FontSize="13"
+                                             Padding="10,0" VerticalContentAlignment="Center"
+                                             CaretBrush="#15803D"
+                                             TextChanged="DeductionField_TextChanged"
+                                             PreviewTextInput="DecimalOnly_PreviewTextInput"/>
+                                </Border>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- ROW 8: Estimated Net Take-Home Pay banner -->
+                        <Border Background="#EBF7F1"
+                                BorderBrush="#A5D6BE"
+                                BorderThickness="1"
+                                CornerRadius="10"
+                                Padding="16,12"
+                                Margin="0,0,0,4">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                    <TextBlock Text="ESTIMATED NET TAKE-HOME PAY"
+                                               FontSize="10" FontWeight="Bold"
+                                               Foreground="#15803D"/>
+                                    <TextBlock x:Name="PreviewFormulaText"
+                                               Text="Gross ₱0.00 − Deductions ₱0.00 + Bonus ₱0.00"
+                                               FontSize="11" Foreground="#4B6358"
+                                               Margin="0,3,0,0"/>
+                                </StackPanel>
+
+                                <TextBlock x:Name="PreviewNetText"
+                                           Grid.Column="1"
+                                           Text="₱0.00"
+                                           FontSize="24" FontWeight="Bold"
+                                           Foreground="#15803D"
+                                           VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+
+                        <!-- Hidden: Net Salary (computed, passed on save) -->
+                        <TextBox x:Name="NetSalaryTextBox"
+                                 Visibility="Collapsed"
+                                 IsReadOnly="True"/>
+
+                        <!-- Hidden: BranchName / ShiftType preserved from edit -->
+                        <TextBox x:Name="BranchNameTextBox" Visibility="Collapsed"/>
+                        <TextBox x:Name="ShiftTypeTextBox"  Visibility="Collapsed"/>
+
+                        <Rectangle Height="8"/>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- ── FOOTER ──────────────────────────────────────────────── -->
+                <Border Grid.Row="2"
+                        BorderBrush="#A5D6BE" BorderThickness="0,1,0,0"
+                        Padding="22,14">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="10"/>
+                            <ColumnDefinition Width="160"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Cancel -->
+                        <Button Grid.Column="0" Content="Cancel"
+                                Height="40" Cursor="Hand"
+                                Click="Cancel_Click">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="Bd"
+                                            Background="Transparent"
+                                            BorderBrush="#A5D6BE"
+                                            BorderThickness="1"
+                                            CornerRadius="8">
+                                        <TextBlock Text="Cancel"
+                                                   FontSize="13" FontWeight="SemiBold"
+                                                   Foreground="#4B6358"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="#EBF7F1"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+
+                        <!-- Save Payroll Record -->
+                        <Button Grid.Column="2"
+                                Height="40" Cursor="Hand"
+                                Click="Save_Click">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="Bd" Background="#15803D" CornerRadius="8">
+                                        <Border.Effect>
+                                            <DropShadowEffect BlurRadius="8" Color="#15803D"
+                                                              ShadowDepth="1" Opacity="0.30"/>
+                                        </Border.Effect>
+                                        <TextBlock Text="Save Payroll Record"
+                                                   FontSize="13" FontWeight="SemiBold"
+                                                   Foreground="White"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="#166534"/>
+                                        </Trigger>
+                                        <Trigger Property="IsPressed" Value="True">
+                                            <Setter TargetName="Bd" Property="Opacity" Value="0.85"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                    </Grid>
+                </Border>
+
+            </Grid>
+        </Border>
+    </Grid>
 </UserControl>

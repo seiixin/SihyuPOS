@@ -149,7 +149,7 @@
                                     Binding="{Binding Amount, StringFormat=\{0:0.##\}}"
                                     Width="1.2*"/>
 
-                <DataGridTemplateColumn Header="Actions" Width="1.2*">
+                <DataGridTemplateColumn Header="Actions" Width="Auto" MinWidth="90">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
@@ -159,7 +159,7 @@
                                         CommandParameter="{Binding ReceiptId}"
                                         Background="#F59E0B"
                                         Foreground="White"
-                                        Padding="8,4"
+                                        Padding="12,6"
                                         BorderThickness="0"
                                         Cursor="Hand"/>
                             </StackPanel>

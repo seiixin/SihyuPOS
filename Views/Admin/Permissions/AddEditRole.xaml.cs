@@ -25,7 +25,7 @@ namespace SihyuPOSPayroll.Views.Admin.Permissions
             {
                 ChkDashboard, ChkInventory, ChkCategories,
                 ChkUsers, ChkEmployees, ChkPositions,
-                ChkPOS, ChkOrders, ChkReceipts,
+                ChkPOS, ChkReceipts,
             };
 
         // ── Constructor ───────────────────────────────────────────────────────

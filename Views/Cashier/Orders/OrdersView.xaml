@@ -85,7 +85,7 @@
                                     Binding="{Binding OrderStatus}"
                                     Width="1.4*" />
 
-                <DataGridTemplateColumn Header="Actions" Width="1.6*">
+                <DataGridTemplateColumn Header="Actions" Width="Auto" MinWidth="130">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
@@ -277,12 +277,12 @@
                                                 Binding="{Binding Subtotal, StringFormat=\{0:0.##\}}"
                                                 Width="1.2*"/>
 
-                            <DataGridTemplateColumn Header="Actions" Width="1*">
+                            <DataGridTemplateColumn Header="Actions" Width="Auto" MinWidth="70">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <Button Content="?" ToolTip="Remove"
                                                 Click="RemoveLine_Click"
-                                                Padding="4" Margin="4,0,0,0"/>
+                                                Padding="8,4" Margin="4,0,0,0"/>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>

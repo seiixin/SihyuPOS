@@ -15,20 +15,14 @@ using SihyuPOSPayroll.Views.Admin.Categories;
 using SihyuPOSPayroll.Views.Admin.Dashboard;
 using SihyuPOSPayroll.Views.Admin.Employees;
 using SihyuPOSPayroll.Views.Admin.Inventory;
-using SihyuPOSPayroll.Views.Admin.Menu;
-using SihyuPOSPayroll.Views.Admin.Orders;
 using SihyuPOSPayroll.Views.Admin.Payroll;
 using SihyuPOSPayroll.Views.Admin.Payslip_Requests;
 using SihyuPOSPayroll.Views.Admin.Receipts;
 using SihyuPOSPayroll.Views.Admin.Sales;
-using SihyuPOSPayroll.Views.Admin.Settings;
-using SihyuPOSPayroll.Views.Admin.Tables;
 using SihyuPOSPayroll.Views.Admin.Users;
 using SihyuPOSPayroll.Views.Cashier.Inventory;
-using SihyuPOSPayroll.Views.Cashier.Orders;
 using SihyuPOSPayroll.Views.Cashier.POS;
 using SihyuPOSPayroll.Views.Cashier.Receipts;
-using SihyuPOSPayroll.Views.Cashier.Tables;
 using SihyuPOSPayroll.Views.Employee.Attendance;
 using SihyuPOSPayroll.Views.Employee.Payslip;
 using SihyuPOSPayroll.Views.Employee.Profile;
@@ -281,7 +275,6 @@ namespace SihyuPOSPayroll.ViewModels
 
             // FINANCIALS
             ("POS",              "\uE8C9", "FINANCIALS",     "POS"),
-            ("Orders",           "\uE8A5", "FINANCIALS",     "Orders"),
             ("Receipts",         "\uE9F9", "FINANCIALS",     "Receipts"),
             ("Sales",            "\uE8D6", "FINANCIALS",     "Sales"),
         };
@@ -373,17 +366,16 @@ namespace SihyuPOSPayroll.ViewModels
             {
                 string currentKey = _currentView switch
                 {
-                    Dashboard                        => "Dashboard",
-                    Views.Admin.Users.Users          => "Users",
-                    Employees                        => "Employees",
-                    Views.Admin.Positions.Positions  => "Positions",
+                    Dashboard                           => "Dashboard",
+                    Views.Admin.Users.Users             => "Users",
+                    Employees                           => "Employees",
+                    Views.Admin.Positions.Positions     => "Positions",
                     Views.Admin.Permissions.Permissions => "Permissions",
-                    Inventory                        => "Inventory",
+                    Inventory                           => "Inventory",
                     Views.Admin.Categories.CategoriesView => "Categories",
-                    Orders                           => "Orders",
-                    Receipts                         => "Receipts",
-                    Views.Cashier.POS.POSView        => "POS",
-                    _                                => string.Empty,
+                    Receipts                            => "Receipts",
+                    Views.Cashier.POS.POSView           => "POS",
+                    _                                   => string.Empty,
                 };
                 if (!string.IsNullOrEmpty(currentKey) && !granted.Contains(currentKey))
                     SetDefaultView();
@@ -419,7 +411,7 @@ namespace SihyuPOSPayroll.ViewModels
 
         private bool IsCurrentViewExcluded(IReadOnlyDictionary<string, bool> visibility)
         {
-            if (_currentView is Dashboard || _currentView is SettingsView)
+            if (_currentView is Dashboard)
                 return false;
 
             string moduleKey = _currentView switch
@@ -429,11 +421,8 @@ namespace SihyuPOSPayroll.ViewModels
                 Payroll                          => "Payroll",
                 Payslip                          => "PayslipRequests",
                 AttendanceAdminView              => "Attendance",
-                MenuView                         => "Menu",
                 Inventory                        => "Inventory",
-                Orders                           => "Orders",
                 Receipts                         => "Receipts",
-                Tables                           => "Tables",
                 Sales                            => "Sales",
                 _                                => string.Empty,
             };
@@ -457,7 +446,6 @@ namespace SihyuPOSPayroll.ViewModels
             if (granted.Contains("Dashboard"))     { CurrentView = new Dashboard();  return; }
             if (granted.Contains("POS"))           { CurrentView = new Views.Cashier.POS.POSView(); return; }
             if (granted.Contains("Inventory"))     { CurrentView = new Inventory();   return; }
-            if (granted.Contains("Orders"))        { CurrentView = new Orders();      return; }
             if (granted.Contains("Receipts"))      { CurrentView = new Receipts();    return; }
             if (granted.Contains("Users"))         { CurrentView = new Views.Admin.Users.Users(); return; }
             if (granted.Contains("Employees"))     { CurrentView = new Employees();   return; }
@@ -497,10 +485,6 @@ namespace SihyuPOSPayroll.ViewModels
                     CurrentView = new Views.Admin.Categories.CategoriesView();
                     break;
 
-                case "orders":
-                    CurrentView = new Orders();
-                    break;
-
                 case "receipts":
                     CurrentView = new Receipts();
                     break;
@@ -512,10 +496,6 @@ namespace SihyuPOSPayroll.ViewModels
                 // BUG 12 FIX: previously missing navigation cases
                 case "payroll":
                     CurrentView = new Payroll();
-                    break;
-
-                case "menu":
-                    CurrentView = new MenuView();
                     break;
 
                 case "attendance":
@@ -537,16 +517,8 @@ namespace SihyuPOSPayroll.ViewModels
                         CurrentView = new Views.Employee.Payslip.PayslipView();
                     break;
 
-                case "tables":
-                    CurrentView = new Tables();
-                    break;
-
                 case "sales":
                     CurrentView = new Sales();
-                    break;
-
-                case "settings":
-                    CurrentView = new SettingsView();
                     break;
 
                 case "logout":

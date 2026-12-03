@@ -1,10 +1,24 @@
 using System;
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
 
 namespace SihyuPOSPayroll.Models
 {
-    public class PayrollModel
+    public class PayrollModel : INotifyPropertyChanged
     {
         public int Id { get; set; }
+
+        // ---- Checkbox selection (UI only, not persisted) ----
+        private bool _isSelected;
+        public bool IsSelected
+        {
+            get => _isSelected;
+            set { if (_isSelected != value) { _isSelected = value; OnPropertyChanged(); } }
+        }
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+        private void OnPropertyChanged([CallerMemberName] string? name = null)
+            => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 
         public int EmployeeId { get; set; }
 
@@ -57,5 +71,24 @@ namespace SihyuPOSPayroll.Models
             HoursWorked == 0 ? 0 : GrossSalary / HoursWorked;
 
         public decimal Deductions => SssDeduction + PhilhealthDeduction + PagibigDeduction + OtherDeductions;
+
+        /// <summary>True when Bonus > 0 — used by XAML DataTrigger to colour the bonus cell green.</summary>
+        public bool HasBonus => Bonus > 0;
+
+        /// <summary>Two-letter uppercase initials from EmployeeFullName for the avatar circle.</summary>
+        public string EmployeeInitials
+        {
+            get
+            {
+                var parts = (EmployeeFullName ?? string.Empty)
+                    .Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                return parts.Length switch
+                {
+                    0 => "?",
+                    1 => parts[0][..Math.Min(2, parts[0].Length)].ToUpperInvariant(),
+                    _ => $"{char.ToUpperInvariant(parts[0][0])}{char.ToUpperInvariant(parts[1][0])}"
+                };
+            }
+        }
     }
 }

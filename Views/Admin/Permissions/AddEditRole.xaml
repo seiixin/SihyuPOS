@@ -94,7 +94,7 @@
                                    TextWrapping="Wrap"/>
                     </StackPanel>
                     <!-- Close × -->
-                    <Button Content="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="13"
+                    <Button Content="X" FontSize="13"
                             HorizontalAlignment="Right" VerticalAlignment="Top"
                             Width="32" Height="32" Padding="0" Foreground="#4B6358"
                             Cursor="Hand" Click="Cancel_Click">
@@ -297,7 +297,6 @@
                                                Margin="0" Foreground="#FCD34D"/>
                                 </StackPanel>
                                 <CheckBox x:Name="ChkPOS"      Tag="POS"      Content="POS"             Style="{StaticResource ModuleCheck}"/>
-                                <CheckBox x:Name="ChkOrders"   Tag="Orders"   Content="Orders"          Style="{StaticResource ModuleCheck}"/>
                                 <CheckBox x:Name="ChkReceipts" Tag="Receipts" Content="Receipts"        Style="{StaticResource ModuleCheck}"/>
                             </StackPanel>
                         </Border>

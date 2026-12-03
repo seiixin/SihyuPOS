@@ -1,4 +1,4 @@
-#nullable enable
+﻿#nullable enable
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -78,8 +78,8 @@ namespace SihyuPOSPayroll.Views.Admin.Attendance
             if (DataContext is not AttendanceAdminViewModel vm) return;
             if (sender is not DataGrid grid) return;
 
-            if (grid.SelectedItem is LeaveRequestModel row && !ReferenceEquals(vm.SelectedLeave, row))
-                vm.SelectedLeave = row;
+            vm.SelectedLeave = grid.SelectedItem as LeaveRequestModel;
+
         }
 
         // Commit any pending cell edit when the current cell moves
@@ -125,8 +125,8 @@ namespace SihyuPOSPayroll.Views.Admin.Attendance
                     grid.CommitEdit(DataGridEditingUnit.Row, true);
 
                     // Sync VM selection with the edited row
-                    if (e.Row?.Item is LeaveRequestModel row && !ReferenceEquals(vm.SelectedLeave, row))
-                        vm.SelectedLeave = row;
+            vm.SelectedLeave = grid.SelectedItem as LeaveRequestModel;
+
 
                     // Trigger VM update command
                     if (vm.LeaveUpdateCommand?.CanExecute(null) == true)

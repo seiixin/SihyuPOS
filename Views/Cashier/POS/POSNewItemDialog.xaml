@@ -72,9 +72,7 @@
                     <Border Background="#161929" CornerRadius="8"
                             BorderBrush="#A5D6BE" BorderThickness="1">
                         <Grid>
-                            <TextBlock Text="&#xE943;" FontFamily="Segoe MDL2 Assets"
-                                       FontSize="13" Foreground="#4B6358"
-                                       VerticalAlignment="Center" Margin="12,0,0,0"/>
+                            
                             <TextBox x:Name="BarcodeBox"
                                      Background="Transparent" BorderThickness="0"
                                      Foreground="#4B6358" FontSize="13"
