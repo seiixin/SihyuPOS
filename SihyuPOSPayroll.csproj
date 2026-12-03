@@ -7,6 +7,9 @@
 		<ImplicitUsings>enable</ImplicitUsings>
 		<UseWPF>true</UseWPF>
 		<EnableXamlSourceGenerator>false</EnableXamlSourceGenerator>
+		<!-- Prevent WPF's temporary project from re-emitting metadata already present in obj. -->
+		<GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+		<GenerateTargetFrameworkAttribute>false</GenerateTargetFrameworkAttribute>
 		<GenerateMSBuildEditorConfigFile>false</GenerateMSBuildEditorConfigFile>
 		<GenerateResourceMSBuildEditorConfig>false</GenerateResourceMSBuildEditorConfig>
 		<GenerateTemporaryTargetAssembly>false</GenerateTemporaryTargetAssembly>

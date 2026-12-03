@@ -1,4 +1,4 @@
-﻿#nullable enable
+#nullable enable
 using Microsoft.Data.Sqlite;
 using SihyuPOSPayroll.Data;
 using SihyuPOSPayroll.Models;
@@ -12,17 +12,17 @@ namespace SihyuPOSPayroll.Services
     /// CRUD + sync helpers for the <c>receipts</c> table (SQLite).
     ///
     /// MySQL-specific changes:
-    ///   â€¢ DATE_FORMAT(issued_at, '%m/%d/%y') â†’ strftime('%m/%d/%y', issued_at)
-    ///   â€¢ CAST(x AS CHAR) â†’ CAST(x AS TEXT)
-    ///   â€¢ NOW() â†’ datetime('now')
-    ///   â€¢ LAST_INSERT_ID() â†’ last_insert_rowid()
-    ///   â€¢ Bulk INSERT â€¦ SELECT not changed â€” SQLite supports it.
+    ///   • DATE_FORMAT(issued_at, '%m/%d/%y') → strftime('%m/%d/%y', issued_at)
+    ///   • CAST(x AS CHAR) → CAST(x AS TEXT)
+    ///   • NOW() → datetime('now')
+    ///   • LAST_INSERT_ID() → last_insert_rowid()
+    ///   • Bulk INSERT … SELECT not changed — SQLite supports it.
     /// </summary>
     public static class ReceiptsServices
     {
-        // â”€â”€ Read â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+        // —— Read ———————————————————————————————————————————————————————————————
 
-        public static List<ReceiptsModel> GetAllReceipts(string? searchTerm = null, int? limit = null)
+        public static List<ReceiptsModel> GetAllReceipts(string? searchTerm = null, int? limit = null, DateTime? from = null, DateTime? toExclusive = null)
         {
             var receipts = new List<ReceiptsModel>();
             try
@@ -44,11 +44,17 @@ namespace SihyuPOSPayroll.Services
                     FROM   receipts r
                     LEFT JOIN orders o ON r.order_id = o.id";
 
+                var filters = new List<string>();
                 if (!string.IsNullOrWhiteSpace(searchTerm))
-                    sql += @"
-                    WHERE  CAST(r.order_id AS TEXT) LIKE @t
-                       OR  COALESCE(o.table_number,'') LIKE @t
-                       OR  strftime('%m/%d/%Y %H:%M', r.issued_at) LIKE @t";
+                    filters.Add(@"(CAST(r.order_id AS TEXT) LIKE @t
+                       OR COALESCE(o.table_number,'') LIKE @t
+                       OR strftime('%m/%d/%Y %H:%M', COALESCE(r.issued_at, o.created_at)) LIKE @t)");
+                if (from.HasValue)
+                    filters.Add("COALESCE(r.issued_at, o.created_at) >= @from");
+                if (toExclusive.HasValue)
+                    filters.Add("COALESCE(r.issued_at, o.created_at) < @toExclusive");
+                if (filters.Count > 0)
+                    sql += " WHERE " + string.Join(" AND ", filters);
 
                 sql += " ORDER BY r.issued_at DESC";
                 if (limit.HasValue && limit > 0) sql += " LIMIT @limit";
@@ -56,6 +62,10 @@ namespace SihyuPOSPayroll.Services
                 cmd.CommandText = sql;
                 if (!string.IsNullOrWhiteSpace(searchTerm))
                     cmd.Parameters.AddWithValue("@t", $"%{searchTerm}%");
+                if (from.HasValue)
+                    cmd.Parameters.AddWithValue("@from", from.Value.ToString("yyyy-MM-dd HH:mm:ss"));
+                if (toExclusive.HasValue)
+                    cmd.Parameters.AddWithValue("@toExclusive", toExclusive.Value.ToString("yyyy-MM-dd HH:mm:ss"));
                 if (limit.HasValue && limit > 0)
                     cmd.Parameters.AddWithValue("@limit", limit.Value);
 
@@ -134,7 +144,7 @@ namespace SihyuPOSPayroll.Services
             }
         }
 
-        // â”€â”€ Create â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+        // —— Create —————————————————————————————————————————————————————————————
 
         public static int Create(ReceiptsModel model)
         {
@@ -157,7 +167,7 @@ namespace SihyuPOSPayroll.Services
             }
         }
 
-        // â”€â”€ Update â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+        // —— Update —————————————————————————————————————————————————————————————
 
         public static void Update(ReceiptsModel model)
         {
@@ -181,7 +191,7 @@ namespace SihyuPOSPayroll.Services
             }
         }
 
-        // â”€â”€ Delete â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+        // —— Delete —————————————————————————————————————————————————————————————
 
         public static void Delete(int id)
         {
@@ -215,7 +225,7 @@ namespace SihyuPOSPayroll.Services
             }
         }
 
-        // â”€â”€ Sync helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+        // —— Sync helpers ———————————————————————————————————————————————————————
 
         public static int? EnsureForPaidOrder(int orderId)
         {
@@ -323,7 +333,7 @@ namespace SihyuPOSPayroll.Services
             }
         }
 
-        // â”€â”€ Receipt details (header + lines) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+        // —— Receipt details (header + lines) ———————————————————————————————————
 
         public static ReceiptDetailsModel? GetDetailsByReceiptId(int receiptId)
         {
@@ -367,7 +377,9 @@ namespace SihyuPOSPayroll.Services
                                 oi.product_id   AS ProductId,
                                 inv.ProductName AS ProductName,
                                 oi.quantity     AS Quantity,
-                                oi.unit_price   AS UnitPrice
+                                oi.unit_price   AS UnitPrice,
+                                COALESCE(inv.Cost, 0) AS Cost,
+                                COALESCE(inv.CategoryName, 'Uncategorized') AS Category
                             FROM   order_items oi
                             INNER JOIN orders o  ON o.id  = oi.order_id
                             LEFT  JOIN inventory_items inv ON inv.Id = oi.product_id
@@ -376,7 +388,9 @@ namespace SihyuPOSPayroll.Services
                                 oi.product_id AS ProductId,
                                 m.Name        AS ProductName,
                                 oi.quantity   AS Quantity,
-                                oi.unit_price AS UnitPrice
+                                oi.unit_price AS UnitPrice,
+                                0 AS Cost,
+                                COALESCE(m.Category, 'Uncategorized') AS Category
                             FROM   order_items oi
                             INNER JOIN orders o ON o.id = oi.order_id
                             LEFT  JOIN menu   m ON m.Id = oi.product_id
@@ -391,6 +405,8 @@ namespace SihyuPOSPayroll.Services
                             ProductName = rl.IsDBNull(rl.GetOrdinal("ProductName")) ? null : rl.GetString(rl.GetOrdinal("ProductName")),
                             Quantity    = rl.GetInt32(rl.GetOrdinal("Quantity")),
                             UnitPrice   = Convert.ToDecimal(rl.GetValue(rl.GetOrdinal("UnitPrice"))),
+                            Cost        = Convert.ToDecimal(rl.GetValue(rl.GetOrdinal("Cost"))),
+                            Category    = rl.IsDBNull(rl.GetOrdinal("Category")) ? "Uncategorized" : rl.GetString(rl.GetOrdinal("Category")),
                         });
                     }
                 }
@@ -404,7 +420,7 @@ namespace SihyuPOSPayroll.Services
             }
         }
 
-        // â”€â”€ Mapper â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+        // —— Mapper —————————————————————————————————————————————————————————————
 
         private static ReceiptsModel MapReceipt(IDataRecord r) => new ReceiptsModel
         {
@@ -427,17 +443,21 @@ namespace SihyuPOSPayroll.Services
     }
 }
 
-// â”€â”€ Lightweight DTOs (unchanged) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// —— Lightweight DTOs (unchanged) ——————————————————————————————————————————————
 namespace SihyuPOSPayroll.Models
 {
     public class ReceiptDetailsModel
     {
         public ReceiptsModel Header { get; set; } = new ReceiptsModel();
         public List<ReceiptLineModel> Lines { get; set; } = new List<ReceiptLineModel>();
+        public int TotalUnits => Lines.Sum(l => l.Quantity);
+        public string BreakdownSummary => $"{Lines.Count} SKUs • {TotalUnits} total units";
         public decimal GrandTotal
         {
             get { decimal s = 0m; foreach (var l in Lines) s += l.Subtotal; return s; }
         }
+        public decimal VatableAmount => Header.Amount / 1.12m;
+        public decimal VatAmount => Header.Amount - VatableAmount;
     }
 
     public class ReceiptLineModel
@@ -446,7 +466,9 @@ namespace SihyuPOSPayroll.Models
         public string?  ProductName { get; set; }
         public int      Quantity    { get; set; }
         public decimal  UnitPrice   { get; set; }
+        public decimal  Cost        { get; set; }
+        public string?  Category    { get; set; }
         public decimal  Subtotal    => UnitPrice * Quantity;
+        public decimal  CostTotal   => Cost * Quantity;
     }
 }
-

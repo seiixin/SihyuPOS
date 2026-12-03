@@ -42,6 +42,26 @@ namespace SihyuPOSPayroll.ViewModels
             set => Set(ref _selected, value);
         }
 
+        private string _periodFilter = "All time";
+        public string PeriodFilter
+        {
+            get => _periodFilter;
+            set { if (Set(ref _periodFilter, value)) LoadReceipts(); }
+        }
+
+        private string _monthFilter = "All months";
+        public string MonthFilter
+        {
+            get => _monthFilter;
+            set { if (Set(ref _monthFilter, value)) LoadReceipts(); }
+        }
+
+        public ObservableCollection<string> PeriodOptions { get; } = new(new[]
+        {
+            "All time", "Today", "Last 15 days", "Last 30 days", "Last month", "This month"
+        });
+        public ObservableCollection<string> MonthOptions { get; } = new();
+
         public ObservableCollection<ReceiptsModel> Receipts { get; } = new();
 
         // ----------- Commands -----------
@@ -63,12 +83,16 @@ namespace SihyuPOSPayroll.ViewModels
 
             AddCommand = new RelayCommand(_ => AddReceipt(), _ => true);
             EditCommand = new RelayCommand(_ => EditReceipt(), _ => Selected != null);
-            DeleteCommand = new RelayCommand(_ => DeleteReceipt(), _ => Selected != null);
+            DeleteCommand = new RelayCommand(p => DeleteReceipt(p));
 
             // IMPORTANT: PrintCommand now accepts parameter
             PrintCommand = new RelayCommand(p => PrintReceipt(p));
 
             RenameStoreCommand = new RelayCommand(_ => RenameStore());
+
+            MonthOptions.Add("All months");
+            var month = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+            for (var i = 0; i < 24; i++) MonthOptions.Add(month.AddMonths(-i).ToString("MMMM yyyy"));
 
             LoadReceipts();
         }
@@ -96,15 +120,21 @@ namespace SihyuPOSPayroll.ViewModels
         }
 
         // ----------- Data ops -----------
-        public void LoadReceipts(string? term = null)        {
+        public void LoadReceipts(string? term = null)
+        {
             try
             {
                 // Non-fatal bulk sync so Paid orders have receipts
                 try { ReceiptsServices.EnsureAllForPaidOrders(); } catch { /* ignore */ }
 
-                var data = ReceiptsServices.GetAllReceipts(term);
+                GetDateRange(out var from, out var toExclusive);
+                var data = ReceiptsServices.GetAllReceipts(term, null, from, toExclusive);
                 Receipts.Clear();
-                foreach (var r in data) Receipts.Add(r);
+                foreach (var r in data)
+                {
+                    r.Details = ReceiptsServices.GetDetailsByReceiptId(r.ReceiptId);
+                    Receipts.Add(r);
+                }
             }
             catch (Exception ex)
             {
@@ -159,12 +189,13 @@ namespace SihyuPOSPayroll.ViewModels
             }
         }
 
-        private void DeleteReceipt()
+        private void DeleteReceipt(object? parameter = null)
         {
-            if (Selected == null) return;
+            var target = parameter as ReceiptsModel ?? Selected;
+            if (target == null) return;
 
             var confirm = MessageBox.Show(
-                $"Delete receipt #{Selected.ReceiptId}?",
+                $"Delete receipt #{target.ReceiptId}?",
                 "Confirm Delete",
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Question);
@@ -173,16 +204,46 @@ namespace SihyuPOSPayroll.ViewModels
 
             try
             {
-                ReceiptsServices.Delete(Selected.ReceiptId);
-                var toRemove = Selected;
-                Selected = null;
-                var hit = Receipts.FirstOrDefault(r => r.ReceiptId == toRemove.ReceiptId);
+                ReceiptsServices.Delete(target.ReceiptId);
+                if (Selected?.ReceiptId == target.ReceiptId) Selected = null;
+                var hit = Receipts.FirstOrDefault(r => r.ReceiptId == target.ReceiptId);
                 if (hit != null) Receipts.Remove(hit);
             }
             catch (Exception ex)
             {
                 MessageBox.Show($"Failed to delete receipt.\n{ex.Message}", "Receipts",
                     MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private void GetDateRange(out DateTime? from, out DateTime? toExclusive)
+        {
+            from = null;
+            toExclusive = null;
+            var today = DateTime.Today;
+
+            if (!string.Equals(MonthFilter, "All months", StringComparison.OrdinalIgnoreCase) &&
+                DateTime.TryParseExact(MonthFilter, "MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture,
+                    System.Globalization.DateTimeStyles.None, out var selectedMonth))
+            {
+                from = new DateTime(selectedMonth.Year, selectedMonth.Month, 1);
+                toExclusive = from.Value.AddMonths(1);
+                return;
+            }
+
+            switch (PeriodFilter)
+            {
+                case "Today": from = today; toExclusive = today.AddDays(1); break;
+                case "Last 15 days": from = today.AddDays(-14); toExclusive = today.AddDays(1); break;
+                case "Last 30 days": from = today.AddDays(-29); toExclusive = today.AddDays(1); break;
+                case "Last month":
+                    from = new DateTime(today.Year, today.Month, 1).AddMonths(-1);
+                    toExclusive = new DateTime(today.Year, today.Month, 1);
+                    break;
+                case "This month":
+                    from = new DateTime(today.Year, today.Month, 1);
+                    toExclusive = from.Value.AddMonths(1);
+                    break;
             }
         }
 
@@ -242,7 +303,7 @@ namespace SihyuPOSPayroll.ViewModels
             }
         }
 
-        private void ExportReceiptAsPdf(ReceiptDetailsModel d)
+        public static void ExportReceiptAsPdf(ReceiptDetailsModel d)
         {
             // Strategy: start with a generous height estimate from the visual,
             // then ask the paginator how many pages it actually needs.
@@ -273,7 +334,7 @@ namespace SihyuPOSPayroll.ViewModels
             }
         }
 
-        private void ExportReceiptAsJpg(ReceiptDetailsModel d)
+        public static void ExportReceiptAsJpg(ReceiptDetailsModel d)
         {
             var visual = (FrameworkElement)BuildReceiptVisual(d);
 
@@ -316,7 +377,7 @@ namespace SihyuPOSPayroll.ViewModels
         private static string StoreName => SettingsService.Instance.StoreName;
 
         /// <summary>Builds a slim thermal-style WPF visual for JPG export.</summary>
-        private FrameworkElement BuildReceiptVisual(ReceiptDetailsModel d)
+        private static FrameworkElement BuildReceiptVisual(ReceiptDetailsModel d)
         {
             var h    = d.Header;
             var font = new FontFamily("Courier New");
@@ -470,7 +531,7 @@ namespace SihyuPOSPayroll.ViewModels
         }
 
         /// <summary>Builds a slim thermal-style FlowDocument for PDF/print output.</summary>
-        private FlowDocument BuildReceiptDocument(ReceiptDetailsModel d, double pageHeight = 4000)
+        private static FlowDocument BuildReceiptDocument(ReceiptDetailsModel d, double pageHeight = 4000)
         {
             var h    = d.Header;
             var font = new FontFamily("Courier New");

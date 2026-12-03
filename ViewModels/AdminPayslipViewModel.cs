@@ -7,6 +7,7 @@ using System.Linq;
 using System.Windows.Input;
 using System.Windows;
 using System.Threading.Tasks;
+using System.Threading;
 
 namespace SihyuPOSPayroll.ViewModels
 {
@@ -15,9 +16,12 @@ namespace SihyuPOSPayroll.ViewModels
         private ObservableCollection<PayslipRequestModel> _allRequests = new();
         private ObservableCollection<PayslipRequestModel> _payslipRequests = new();
         private readonly PayslipService _payslipService;
+        private readonly SemaphoreSlim _loadGate = new(1, 1);
         private bool _isLoading;
         private string _statusMessage = string.Empty;
         private string _searchText = string.Empty;
+        private string _statusFilter = "All";
+        private bool _sortDescending = true;
 
         public ObservableCollection<PayslipRequestModel> PayslipRequests
         {
@@ -53,7 +57,24 @@ namespace SihyuPOSPayroll.ViewModels
         public ICommand DenyCommand { get; }
         public ICommand DoneCommand { get; }
         public ICommand DeleteCommand { get; }
+        public ICommand ReopenCommand { get; }
         public ICommand RefreshCommand { get; }
+
+        public int TotalRequests => _allRequests.Count;
+        public int PendingRequests => _allRequests.Count(r => string.Equals(r.Status, "Pending", StringComparison.OrdinalIgnoreCase));
+        public int ApprovedRequests => _allRequests.Count(r => string.Equals(r.Status, "Approved", StringComparison.OrdinalIgnoreCase));
+        public int DoneRequests => _allRequests.Count(r => string.Equals(r.Status, "Done", StringComparison.OrdinalIgnoreCase));
+        public string StatusFilter
+        {
+            get => _statusFilter;
+            private set => SetProperty(ref _statusFilter, value);
+        }
+        public bool SortDescending
+        {
+            get => _sortDescending;
+            private set => SetProperty(ref _sortDescending, value);
+        }
+        public string SortLabel => SortDescending ? "Date: Newest" : "Date: Oldest";
 
         public AdminPayslipViewModel()
         {
@@ -63,29 +84,27 @@ namespace SihyuPOSPayroll.ViewModels
             DenyCommand = new RelayCommand<PayslipRequestModel>(async (request) => await DenyRequestAsync(request), CanExecuteStatusCommand);
             DoneCommand = new RelayCommand<PayslipRequestModel>(async (request) => await MarkRequestDoneAsync(request), CanExecuteStatusCommand);
             DeleteCommand = new RelayCommand<PayslipRequestModel>(async (request) => await DeleteRequestAsync(request), CanDeleteRequest);
+            ReopenCommand = new RelayCommand<PayslipRequestModel>(async (request) => await ReopenRequestAsync(request), CanExecuteStatusCommand);
             RefreshCommand = new RelayCommand(async _ => await LoadPayslipRequestsFromDatabaseAsync());
         }
 
         public async Task LoadPayslipRequestsFromDatabaseAsync()
         {
+            if (!await _loadGate.WaitAsync(0))
+                return;
+
             try
             {
                 IsLoading = true;
                 StatusMessage = "Loading payslip requests...";
 
-                await Task.Run(() =>
-                {
-                    var data = _payslipService.GetAllPayslipRequests();
-                    Application.Current.Dispatcher.Invoke(() =>
-                    {
-                        _allRequests = new ObservableCollection<PayslipRequestModel>(data);
-                        PayslipRequests = new ObservableCollection<PayslipRequestModel>(_allRequests);
-                    });
-                });
+                // Keep SQLite work off the UI thread, then update the bound collections
+                // after await resumes on WPF's UI synchronization context.
+                var data = await Task.Run(() => _payslipService.GetAllPayslipRequests());
+                _allRequests = new ObservableCollection<PayslipRequestModel>(data);
+                ApplyFilters();
 
                 StatusMessage = $"Loaded {PayslipRequests.Count} payslip requests";
-                await Task.Delay(2000); // Show message for 2 seconds
-                StatusMessage = string.Empty;
             }
             catch (Exception ex)
             {
@@ -95,6 +114,8 @@ namespace SihyuPOSPayroll.ViewModels
             finally
             {
                 IsLoading = false;
+                _loadGate.Release();
+                CommandManager.InvalidateRequerySuggested();
             }
         }
 
@@ -106,21 +127,47 @@ namespace SihyuPOSPayroll.ViewModels
 
         public void FilterPayslipRequests(string filterText)
         {
-            if (string.IsNullOrWhiteSpace(filterText))
-            {
-                PayslipRequests = new ObservableCollection<PayslipRequestModel>(_allRequests);
-            }
-            else
-            {
-                var filtered = _allRequests.Where(p =>
-                    p.EmployeeId.ToString().Contains(filterText, StringComparison.OrdinalIgnoreCase) ||
-                    (!string.IsNullOrWhiteSpace(p.FullName) && p.FullName.Contains(filterText, StringComparison.OrdinalIgnoreCase)) ||
-                    (!string.IsNullOrWhiteSpace(p.Status) && p.Status.Contains(filterText, StringComparison.OrdinalIgnoreCase))).ToList();
+            ApplyFilters();
+        }
 
-                PayslipRequests = new ObservableCollection<PayslipRequestModel>(filtered);
+        public void SetStatusFilter(string filter)
+        {
+            StatusFilter = string.IsNullOrWhiteSpace(filter) ? "All" : filter;
+            ApplyFilters();
+        }
+
+        public void ToggleSort()
+        {
+            SortDescending = !SortDescending;
+            OnPropertyChanged(nameof(SortLabel));
+            ApplyFilters();
+        }
+
+        private void ApplyFilters()
+        {
+            var query = _allRequests.AsEnumerable();
+            if (!string.Equals(StatusFilter, "All", StringComparison.OrdinalIgnoreCase))
+                query = query.Where(p => string.Equals(p.Status, StatusFilter, StringComparison.OrdinalIgnoreCase));
+
+            var term = SearchText?.Trim() ?? string.Empty;
+            if (term.Length > 0)
+            {
+                query = query.Where(p => p.EmployeeId.ToString().Contains(term, StringComparison.OrdinalIgnoreCase)
+                    || (!string.IsNullOrWhiteSpace(p.FullName) && p.FullName.Contains(term, StringComparison.OrdinalIgnoreCase))
+                    || (!string.IsNullOrWhiteSpace(p.Status) && p.Status.Contains(term, StringComparison.OrdinalIgnoreCase)));
             }
 
-            StatusMessage = $"Showing {PayslipRequests.Count} of {_allRequests.Count} requests";
+            query = SortDescending
+                ? query.OrderByDescending(p => p.RequestDate)
+                : query.OrderBy(p => p.RequestDate);
+            PayslipRequests = new ObservableCollection<PayslipRequestModel>(query);
+            StatusMessage = PayslipRequests.Count == _allRequests.Count
+                ? $"Total Requests: {_allRequests.Count}"
+                : $"Showing {PayslipRequests.Count} of {_allRequests.Count} requests";
+            OnPropertyChanged(nameof(TotalRequests));
+            OnPropertyChanged(nameof(PendingRequests));
+            OnPropertyChanged(nameof(ApprovedRequests));
+            OnPropertyChanged(nameof(DoneRequests));
         }
 
         private bool CanExecuteStatusCommand(PayslipRequestModel request)
@@ -167,6 +214,7 @@ namespace SihyuPOSPayroll.ViewModels
                             if (success)
                             {
                                 request.Status = "Approved";
+                                ApplyFilters();
                                 StatusMessage = $"Request for {request.FullName} has been approved";
                             }
                             else
@@ -221,6 +269,7 @@ namespace SihyuPOSPayroll.ViewModels
                             if (success)
                             {
                                 request.Status = "Denied";
+                                ApplyFilters();
                                 StatusMessage = $"Request for {request.FullName} has been denied";
                             }
                             else
@@ -281,6 +330,7 @@ namespace SihyuPOSPayroll.ViewModels
                             if (success)
                             {
                                 request.Status = "Done";
+                                ApplyFilters();
                                 StatusMessage = $"Request for {request.FullName} has been marked as done";
                             }
                             else
@@ -349,6 +399,36 @@ namespace SihyuPOSPayroll.ViewModels
             finally
             {
                 IsLoading = false;
+            }
+        }
+
+        private async Task ReopenRequestAsync(PayslipRequestModel request)
+        {
+            if (request == null) return;
+            try
+            {
+                IsLoading = true;
+                StatusMessage = "Re-opening request...";
+                var success = await Task.Run(() => _payslipService.UpdateRequestStatus(request.Id, "Pending"));
+                if (success)
+                {
+                    request.Status = "Pending";
+                    ApplyFilters();
+                    StatusMessage = $"Request for {request.FullName} is pending review";
+                }
+                else
+                {
+                    ShowErrorMessage("Failed to re-open the request. Please try again.");
+                }
+            }
+            catch (Exception ex)
+            {
+                ShowErrorMessage($"Error re-opening request: {ex.Message}");
+            }
+            finally
+            {
+                IsLoading = false;
+                CommandManager.InvalidateRequerySuggested();
             }
         }
 

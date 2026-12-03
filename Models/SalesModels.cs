@@ -2,7 +2,15 @@ using System;
 
 namespace SihyuPOSPayroll.Models
 {
-    public enum ReportPeriod { Daily, Weekly, Monthly, Quarterly, Yearly }
+    public enum ReportPeriod { Daily, Weekly, Last15Days, Monthly, Quarterly, Yearly }
+
+    public sealed class SalesMonthOption
+    {
+        public string Label { get; }
+        public string? MonthKey { get; }
+        public SalesMonthOption(string label, string? monthKey) { Label = label; MonthKey = monthKey; }
+        public override string ToString() => Label;
+    }
 
     public class SalesRow
     {
@@ -11,5 +19,12 @@ namespace SihyuPOSPayroll.Models
         public DateTime EndDate { get; set; }         // period end
         public int ReceiptCount { get; set; }         // number of receipts
         public decimal TotalAmount { get; set; }      // sum of amount_paid
+        public decimal CostAmount { get; set; }       // inventory cost of items sold
+        public int UnitsSold { get; set; }
+        public decimal GrossProfit => TotalAmount - CostAmount;
+        public decimal GrossMargin => TotalAmount == 0 ? 0m : GrossProfit / TotalAmount;
+        public decimal Aov => ReceiptCount == 0 ? 0m : TotalAmount / ReceiptCount;
+        public List<ReceiptDetailsModel> ReceiptDetails { get; set; } = new();
+        public List<ReceiptsModel> Receipts { get; set; } = new();
     }
 }

@@ -4,6 +4,7 @@ using SihyuPOSPayroll.Services;
 using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Linq;
 using System.Windows;
 using System.Windows.Input;
 
@@ -80,6 +81,21 @@ namespace SihyuPOSPayroll.ViewModels
 
         public Array LeaveStatuses { get; } = Enum.GetValues(typeof(LeaveStatus));
 
+        // ── KPI counts (always from full DB, not filtered view) ──────────────
+        private int _approvedLeaveCount;
+        public int ApprovedLeaveCount
+        {
+            get => _approvedLeaveCount;
+            private set { _approvedLeaveCount = value; OnChanged(nameof(ApprovedLeaveCount)); }
+        }
+
+        private int _pendingLeaveCount;
+        public int PendingLeaveCount
+        {
+            get => _pendingLeaveCount;
+            private set { _pendingLeaveCount = value; OnChanged(nameof(PendingLeaveCount)); }
+        }
+
         public ICommand LeaveFilterCommand { get; }
         public ICommand LeaveCreateCommand { get; }
         public ICommand LeaveUpdateCommand { get; }
@@ -95,14 +111,13 @@ namespace SihyuPOSPayroll.ViewModels
         {
             // Attendance
             FilterCommand = new RelayCommand(_ => FilterAttendance());
-            AddCommand = new RelayCommand(_ => AddAttendance(), _ => SelectedAttendance != null);
+            AddCommand = new RelayCommand(_ => AddAttendance());
             UpdateCommand = new RelayCommand(_ => UpdateAttendance(), _ => SelectedAttendance != null);
             DeleteCommand = new RelayCommand(_ => DeleteAttendance(), _ => SelectedAttendance != null);
 
             // Leave
             LeaveFilterCommand = new RelayCommand(_ => FilterLeave());
-            LeaveCreateCommand = new RelayCommand(_ => CreateLeave(),
-                                   _ => SelectedLeave is { EmployeeId: > 0, DateFrom: var df, DateTo: var dt } && df <= dt);
+            LeaveCreateCommand = new RelayCommand(_ => CreateLeave());
             LeaveUpdateCommand = new RelayCommand(_ => UpdateLeave(),
                                    _ => SelectedLeave is { Id: > 0 }); // allow updating status or fields
             LeaveDeleteCommand = new RelayCommand(_ => DeleteLeave(),
@@ -163,11 +178,34 @@ namespace SihyuPOSPayroll.ViewModels
                 : _leaveService.GetAll(LeaveFrom, LeaveTo, LeaveFilterStatus);
 
             foreach (var lr in rows) LeaveRequests.Add(lr);
+
+            // Refresh KPI counts from full (unfiltered) dataset
+            RefreshLeaveKpis();
+        }
+
+        private void RefreshLeaveKpis()
+        {
+            var all = _leaveService.GetAll();
+            ApprovedLeaveCount = all.Count(r => r.Status == LeaveStatus.Approved);
+            PendingLeaveCount  = all.Count(r => r.Status == LeaveStatus.Pending);
         }
 
         private void CreateLeave()
         {
-            if (SelectedLeave == null) return;
+            if (SelectedLeave == null || SelectedLeave.EmployeeId <= 0)
+            {
+                MessageBox.Show("Please use '+ Create' to open the New Leave Request form.", "Leave",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            // Only create if it's a new (unsaved) record
+            if (SelectedLeave.Id > 0)
+            {
+                MessageBox.Show("This record already exists. Use 'Update' to edit it.", "Leave",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
 
             try
             {
@@ -175,7 +213,6 @@ namespace SihyuPOSPayroll.ViewModels
                 if (id > 0)
                 {
                     SelectedLeave.Id = id;
-                    // refresh just this row
                     var fresh = _leaveService.GetById(id);
                     if (fresh != null)
                     {
@@ -215,7 +252,7 @@ namespace SihyuPOSPayroll.ViewModels
                     SelectedLeave = fresh;
                 }
 
-                // Do NOT auto-filter here, to avoid the row �disappearing� due to active filters.
+                // Do NOT auto-filter here, to avoid the row disappearing due to active filters.
             }
             catch (Exception ex)
             {
@@ -233,6 +270,7 @@ namespace SihyuPOSPayroll.ViewModels
                 {
                     LeaveRequests.Remove(SelectedLeave);
                     SelectedLeave = null;
+                    RefreshLeaveKpis();
                 }
             }
             catch (Exception ex)
@@ -252,6 +290,7 @@ namespace SihyuPOSPayroll.ViewModels
                 {
                     SelectedLeave.Status = LeaveStatus.Approved;
                     UpdateLeave(); // will refresh row from DB
+                    RefreshLeaveKpis();
                 }
             }
             catch (Exception ex)
@@ -271,6 +310,7 @@ namespace SihyuPOSPayroll.ViewModels
                 {
                     SelectedLeave.Status = LeaveStatus.Rejected;
                     UpdateLeave();
+                    RefreshLeaveKpis();
                 }
             }
             catch (Exception ex)
@@ -289,6 +329,7 @@ namespace SihyuPOSPayroll.ViewModels
                 {
                     SelectedLeave.Status = LeaveStatus.Cancelled;
                     UpdateLeave();
+                    RefreshLeaveKpis();
                 }
             }
             catch (Exception ex)

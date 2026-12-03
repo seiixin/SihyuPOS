@@ -220,7 +220,7 @@ namespace SihyuPOSPayroll.ViewModels
             {
                 if (LeaveHalfDay) return "0.5 day";
                 var days = (LeaveDateTo.Date - LeaveDateFrom.Date).TotalDays + 1;
-                if (days < 0) return "�";
+                if (days < 0) return "—";
                 return $"{days:0} day(s)";
             }
         }

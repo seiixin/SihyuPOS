@@ -34,7 +34,7 @@ namespace SihyuPOSPayroll.Services
                 using var cmd  = conn.CreateCommand();
                 cmd.CommandText = @"
                     SELECT Id, Barcode, ProductName, CategoryName,
-                           Quantity, Price, ExpiryDate, ImagePath
+                           Quantity, Cost, Price, ExpiryDate, ImagePath
                     FROM   inventory_items
                     ORDER  BY ProductName;";
 
@@ -58,7 +58,7 @@ namespace SihyuPOSPayroll.Services
                 using var cmd  = conn.CreateCommand();
                 cmd.CommandText = @"
                     SELECT Id, Barcode, ProductName, CategoryName,
-                           Quantity, Price, ExpiryDate, ImagePath
+                           Quantity, Cost, Price, ExpiryDate, ImagePath
                     FROM   inventory_items
                     WHERE  Barcode = @barcode
                     LIMIT  1;";
@@ -81,7 +81,7 @@ namespace SihyuPOSPayroll.Services
                 using var cmd  = conn.CreateCommand();
                 cmd.CommandText = @"
                     SELECT Id, Barcode, ProductName, CategoryName,
-                           Quantity, Price, ExpiryDate, ImagePath
+                           Quantity, Cost, Price, ExpiryDate, ImagePath
                     FROM   inventory_items
                     WHERE  Id = @id;";
                 cmd.Parameters.AddWithValue("@id", id);
@@ -106,7 +106,7 @@ namespace SihyuPOSPayroll.Services
                 using var cmd  = conn.CreateCommand();
                 cmd.CommandText = @"
                     SELECT Id, Barcode, ProductName, CategoryName,
-                           Quantity, Price, ExpiryDate, ImagePath
+                           Quantity, Cost, Price, ExpiryDate, ImagePath
                     FROM   inventory_items
                     WHERE  ProductName  LIKE @q
                        OR  CategoryName LIKE @q
@@ -135,7 +135,7 @@ namespace SihyuPOSPayroll.Services
                 // TEXT date comparison works correctly for ISO-8601 'YYYY-MM-DD' strings.
                 cmd.CommandText = @"
                     SELECT Id, Barcode, ProductName, CategoryName,
-                           Quantity, Price, ExpiryDate, ImagePath
+                           Quantity, Cost, Price, ExpiryDate, ImagePath
                     FROM   inventory_items
                     WHERE  ExpiryDate IS NOT NULL
                       AND  ExpiryDate <= date('now', '+7 days')
@@ -160,7 +160,7 @@ namespace SihyuPOSPayroll.Services
                 using var cmd  = conn.CreateCommand();
                 cmd.CommandText = @"
                     SELECT Id, Barcode, ProductName, CategoryName,
-                           Quantity, Price, ExpiryDate, ImagePath
+                           Quantity, Cost, Price, ExpiryDate, ImagePath
                     FROM   inventory_items
                     WHERE  Quantity <= @threshold
                     ORDER  BY Quantity;";
@@ -187,9 +187,9 @@ namespace SihyuPOSPayroll.Services
                 using var cmd  = conn.CreateCommand();
                 cmd.CommandText = @"
                     INSERT INTO inventory_items
-                        (Barcode, ProductName, CategoryName, Quantity, Price, ExpiryDate, ImagePath)
+                        (Barcode, ProductName, CategoryName, Quantity, Cost, Price, ExpiryDate, ImagePath)
                     VALUES
-                        (@barcode, @productName, @categoryName, @quantity, @price, @expiryDate, @imagePath);";
+                        (@barcode, @productName, @categoryName, @quantity, @cost, @price, @expiryDate, @imagePath);";
 
                 BindItemParams(cmd, item);
                 return cmd.ExecuteNonQuery() > 0;
@@ -262,6 +262,7 @@ namespace SihyuPOSPayroll.Services
                         ProductName  = @productName,
                         CategoryName = @categoryName,
                         Quantity     = @quantity,
+                        Cost         = @cost,
                         Price        = @price,
                         ExpiryDate   = @expiryDate,
                         ImagePath    = @imagePath,
@@ -314,6 +315,7 @@ namespace SihyuPOSPayroll.Services
             ProductName  = r.GetString(r.GetOrdinal("ProductName")),
             CategoryName = r.IsDBNull(r.GetOrdinal("CategoryName")) ? null : r.GetString(r.GetOrdinal("CategoryName")),
             Quantity     = r.GetInt32(r.GetOrdinal("Quantity")),
+            Cost        = Convert.ToDecimal(r.GetValue(r.GetOrdinal("Cost"))),
             Price        = Convert.ToDecimal(r.GetValue(r.GetOrdinal("Price"))),
             ExpiryDate   = r.IsDBNull(r.GetOrdinal("ExpiryDate"))   ? null
                                : DateTime.TryParse(r.GetString(r.GetOrdinal("ExpiryDate")), out var d) ? d : null,
@@ -326,6 +328,7 @@ namespace SihyuPOSPayroll.Services
             cmd.Parameters.AddWithValue("@productName",  item.ProductName);
             cmd.Parameters.AddWithValue("@categoryName", (object?)item.CategoryName ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@quantity",     item.Quantity);
+            cmd.Parameters.AddWithValue("@cost",         item.Cost);
             cmd.Parameters.AddWithValue("@price",        item.Price);
             cmd.Parameters.AddWithValue("@expiryDate",   item.ExpiryDate.HasValue
                                                              ? item.ExpiryDate.Value.ToString("yyyy-MM-dd")

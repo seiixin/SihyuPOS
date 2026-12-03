@@ -5,75 +5,127 @@
              xmlns:helpers="clr-namespace:SihyuPOSPayroll.Helpers"
              xmlns:views="clr-namespace:SihyuPOSPayroll.Views.Admin.Inventory"
              xmlns:components="clr-namespace:SihyuPOSPayroll.Views.Components"
-             >
+             xmlns:oxy="http://oxyplot.org/wpf">
 
     <UserControl.Resources>
         <helpers:EmptyStringToVisibilityConverter x:Key="EmptyStringToVisibilityConverter"/>
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
 
-        <!-- ══ iOS-style Toggle Switch ══════════════════════════════════════════
-             Usage: <ToggleButton Style="{StaticResource IosToggle}" IsChecked="{Binding SomeBool}"/>
-        -->
+        <!-- iOS toggle -->
         <Style x:Key="IosToggle" TargetType="ToggleButton">
-            <Setter Property="Width"          Value="52"/>
-            <Setter Property="Height"         Value="28"/>
-            <Setter Property="Cursor"         Value="Hand"/>
+            <Setter Property="Width"           Value="52"/>
+            <Setter Property="Height"          Value="28"/>
+            <Setter Property="Cursor"          Value="Hand"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ToggleButton">
                         <Grid>
-                            <!-- Track -->
-                            <Border x:Name="Track"
-                                    CornerRadius="14"
-                                    Background="#374151">
+                            <Border x:Name="Track" CornerRadius="14" Background="#374151">
                                 <Grid>
-                                    <!-- ON label -->
-                                    <TextBlock x:Name="OnLabel"
-                                               Text="ON"
-                                               FontSize="9"
-                                               FontWeight="Bold"
-                                               Foreground="#F7FCFA"
-                                               HorizontalAlignment="Left"
-                                               VerticalAlignment="Center"
-                                               Margin="7,0,0,0"
-                                               Visibility="Collapsed"/>
-                                    <!-- OFF label -->
-                                    <TextBlock x:Name="OffLabel"
-                                               Text="OFF"
-                                               FontSize="9"
-                                               FontWeight="Bold"
-                                               Foreground="#4B6358"
-                                               HorizontalAlignment="Right"
-                                               VerticalAlignment="Center"
-                                               Margin="0,0,5,0"
-                                               Visibility="Visible"/>
+                                    <TextBlock x:Name="OnLabel"  Text="ON"  FontSize="9" FontWeight="Bold"
+                                               Foreground="#F7FCFA" HorizontalAlignment="Left"
+                                               VerticalAlignment="Center" Margin="7,0,0,0" Visibility="Collapsed"/>
+                                    <TextBlock x:Name="OffLabel" Text="OFF" FontSize="9" FontWeight="Bold"
+                                               Foreground="#4B6358" HorizontalAlignment="Right"
+                                               VerticalAlignment="Center" Margin="0,0,5,0"/>
                                 </Grid>
                             </Border>
-                            <!-- Thumb -->
-                            <Ellipse x:Name="Thumb"
-                                     Width="22" Height="22"
-                                     Fill="White"
-                                     HorizontalAlignment="Left"
-                                     VerticalAlignment="Center"
-                                     Margin="3,0,0,0">
-                                <Ellipse.Effect>
-                                    <DropShadowEffect Color="#DDF2E8" Opacity="0.18"
-                                                      BlurRadius="4" ShadowDepth="1" Direction="270"/>
-                                </Ellipse.Effect>
-                            </Ellipse>
+                            <Ellipse x:Name="Thumb" Width="22" Height="22" Fill="White"
+                                     HorizontalAlignment="Left" VerticalAlignment="Center" Margin="3,0,0,0"/>
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Track"    Property="Background"  Value="#22C55E"/>
-                                <Setter TargetName="Thumb"    Property="Margin"      Value="27,0,0,0"/>
-                                <Setter TargetName="OnLabel"  Property="Visibility"  Value="Visible"/>
-                                <Setter TargetName="OffLabel" Property="Visibility"  Value="Collapsed"/>
+                                <Setter TargetName="Track"    Property="Background" Value="#22C55E"/>
+                                <Setter TargetName="Thumb"    Property="Margin"     Value="27,0,0,0"/>
+                                <Setter TargetName="OnLabel"  Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="OffLabel" Property="Visibility" Value="Collapsed"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
+        </Style>
+
+        <!-- Tab pill style -->
+        <Style x:Key="InvTabItem" TargetType="TabItem">
+            <Setter Property="Foreground"      Value="#6B7280"/>
+            <Setter Property="Background"      Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding"         Value="0"/>
+            <Setter Property="Cursor"          Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabItem">
+                        <Border x:Name="TabBorder"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                CornerRadius="8"
+                                Padding="12,8"
+                                Margin="0,0,4,0">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock x:Name="TabText"
+                                           Text="{TemplateBinding Header}"
+                                           FontSize="13" FontWeight="SemiBold"
+                                           Foreground="{TemplateBinding Foreground}"
+                                           VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="TabBorder" Property="Background"  Value="White"/>
+                                <Setter TargetName="TabBorder" Property="BorderBrush" Value="#E5E7EB"/>
+                                <Setter TargetName="TabBorder" Property="BorderThickness" Value="1"/>
+                                <Setter TargetName="TabText"   Property="Foreground"  Value="#15803D"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="TabText" Property="Foreground" Value="#111827"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- DataGrid styles -->
+        <Style x:Key="InvColHeader" TargetType="DataGridColumnHeader">
+            <Setter Property="Background"      Value="#F9FAFB"/>
+            <Setter Property="Foreground"      Value="#6B7280"/>
+            <Setter Property="FontSize"        Value="11"/>
+            <Setter Property="FontWeight"      Value="Bold"/>
+            <Setter Property="Padding"         Value="14,0"/>
+            <Setter Property="BorderBrush"     Value="#E5E7EB"/>
+            <Setter Property="BorderThickness" Value="0,0,0,1"/>
+            <Setter Property="Height"          Value="44"/>
+            <Setter Property="SeparatorBrush"  Value="Transparent"/>
+        </Style>
+
+        <Style x:Key="InvRow" TargetType="DataGridRow">
+            <Setter Property="Background"      Value="Transparent"/>
+            <Setter Property="Foreground"      Value="#374151"/>
+            <Setter Property="BorderBrush"     Value="#F1F5F9"/>
+            <Setter Property="BorderThickness" Value="0,0,0,1"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#F0FDF4"/>
+                </Trigger>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="#D1FAE5"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="InvCell" TargetType="DataGridCell">
+            <Setter Property="BorderThickness"          Value="0"/>
+            <Setter Property="Padding"                  Value="0"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="FocusVisualStyle"         Value="{x:Null}"/>
+            <Style.Triggers>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="Transparent"/>
+                    <Setter Property="Foreground" Value="#111827"/>
+                </Trigger>
+            </Style.Triggers>
         </Style>
 
     </UserControl.Resources>
@@ -83,426 +135,1448 @@
     </UserControl.DataContext>
 
     <Grid>
-        <!-- Page content (margin grid hosts header + main area + dialog overlay) -->
+
+        <!-- ══ PAGE CONTENT ══ -->
+        <ScrollViewer x:Name="InventoryPageScroller"
+                      Margin="0"
+                      VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled"
+                      HorizontalContentAlignment="Stretch"
+                      PanningMode="VerticalOnly">
         <Grid Margin="28,24,28,24">
             <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>  <!-- Header card -->
+                <RowDefinition Height="Auto"/>  <!-- 4 KPI cards -->
+                <RowDefinition Height="*"/>     <!-- TabControl -->
             </Grid.RowDefinitions>
 
-            <!-- Page Header -->
-            <Border Grid.Row="0" BorderBrush="#D1FAE5" BorderThickness="0,0,0,1" Margin="0,0,0,20" Padding="0,0,0,14">
-                <TextBlock Text="Inventory"
-                           FontSize="26"
-                           FontWeight="Bold"
-                           Foreground="#15803D"/>
+            <!-- ═══ HEADER CARD ═══ -->
+            <Border Grid.Row="0" Background="White" CornerRadius="16"
+                    BorderBrush="#E5E7EB" BorderThickness="1"
+                    Padding="20,18" Margin="0,0,0,16">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Brand + title -->
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Width="44" Height="44" CornerRadius="10"
+                                Background="#065F46" Margin="0,0,14,0">
+                            <TextBlock Text="&#xE8F1;" FontFamily="Segoe MDL2 Assets"
+                                       FontSize="20" Foreground="White"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="Inventory &amp; Stock Analytics"
+                                           FontSize="22" FontWeight="Bold" Foreground="#111827"/>
+                                <Border CornerRadius="20" Background="#D1FAE5"
+                                        BorderBrush="#A5D6BE" BorderThickness="1"
+                                        Padding="10,3" Margin="12,0,0,0" VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Ellipse Width="6" Height="6" Fill="#15803D"
+                                                 VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                        <TextBlock x:Name="AsOfDateBadge"
+                                                   FontSize="11" FontWeight="SemiBold"
+                                                   Foreground="#15803D"/>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                            <TextBlock Text="Real-time retail SKU stock control, barcode quick-scan operations, and capital valuation intelligence."
+                                       FontSize="12" Foreground="#6B7280" Margin="0,3,0,0"/>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- Tab switcher pill + settings -->
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <!-- Settings gear -->
+                        <Grid Margin="0,0,10,0">
+                            <Button x:Name="SettingsBtn"
+                                    Width="38" Height="38"
+                                    Click="SettingsBtn_Click"
+                                    ToolTip="Column settings"
+                                    Style="{StaticResource SecondaryButton}"
+                                    Padding="0">
+                                <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets"
+                                           FontSize="15" Foreground="#4B6358"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Button>
+                            <Popup x:Name="SettingsPopup"
+                                   PlacementTarget="{Binding ElementName=SettingsBtn}"
+                                   Placement="Bottom" StaysOpen="False"
+                                   AllowsTransparency="True" PopupAnimation="Fade">
+                                <Border Background="#EBF7F1" CornerRadius="12"
+                                        BorderBrush="#A5D6BE" BorderThickness="1"
+                                        Padding="18,16" MinWidth="280">
+                                    <Border.Effect>
+                                        <DropShadowEffect Color="#DDF2E8" Opacity="0.45"
+                                                          BlurRadius="20" ShadowDepth="4" Direction="270"/>
+                                    </Border.Effect>
+                                    <StackPanel>
+                                        <TextBlock Text="COLUMN VISIBILITY" FontSize="10"
+                                                   FontWeight="SemiBold" Foreground="#4B6358"
+                                                   Margin="0,0,0,12"/>
+                                        <Grid Margin="0,0,0,12">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="Quantity" Foreground="#111827" FontSize="13" FontWeight="Medium"/>
+                                                <TextBlock Text="Show Qty column" Foreground="#4B6358" FontSize="11"/>
+                                            </StackPanel>
+                                            <ToggleButton Grid.Column="1" IsChecked="{Binding ShowQty}"
+                                                          Style="{StaticResource IosToggle}"
+                                                          Click="ColumnToggle_Click" VerticalAlignment="Center"/>
+                                        </Grid>
+                                        <Grid Margin="0,0,0,12">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="Category" Foreground="#111827" FontSize="13" FontWeight="Medium"/>
+                                                <TextBlock Text="Show Category column" Foreground="#4B6358" FontSize="11"/>
+                                            </StackPanel>
+                                            <ToggleButton Grid.Column="1" IsChecked="{Binding ShowCategory}"
+                                                          Style="{StaticResource IosToggle}"
+                                                          Click="ColumnToggle_Click" VerticalAlignment="Center"/>
+                                        </Grid>
+                                        <Grid Margin="0,0,0,20">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="Expiry Date" Foreground="#111827" FontSize="13" FontWeight="Medium"/>
+                                                <TextBlock Text="Show Expiry Date column" Foreground="#4B6358" FontSize="11"/>
+                                            </StackPanel>
+                                            <ToggleButton Grid.Column="1" IsChecked="{Binding ShowExpiry}"
+                                                          Style="{StaticResource IosToggle}"
+                                                          Click="ColumnToggle_Click" VerticalAlignment="Center"/>
+                                        </Grid>
+                                        <Border BorderBrush="#A5D6BE" BorderThickness="0,1,0,0" Margin="0,0,0,16"/>
+                                        <TextBlock Text="BARCODE SCAN ACTION" FontSize="10"
+                                                   FontWeight="SemiBold" Foreground="#4B6358" Margin="0,0,0,10"/>
+                                        <Border Background="#EFF6FF" CornerRadius="8" BorderBrush="#A5D6BE"
+                                                BorderThickness="1" Padding="12,10" Margin="0,0,0,6">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <TextBlock Text="Default (Modal Prompt)" Foreground="#111827" FontSize="13" FontWeight="Medium"/>
+                                                    <TextBlock Text="Shows Add +1 / Edit buttons on scan" Foreground="#4B6358" FontSize="11"/>
+                                                </StackPanel>
+                                                <ToggleButton Grid.Column="1" IsChecked="{Binding BarcodeActionIsDefault}"
+                                                              Style="{StaticResource IosToggle}"
+                                                              Click="BarcodeActionToggle_Click" VerticalAlignment="Center"/>
+                                            </Grid>
+                                        </Border>
+                                        <Border Background="#D1FAE5" CornerRadius="8" BorderBrush="#A5D6BE"
+                                                BorderThickness="1" Padding="12,10" Margin="0,0,0,6">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <TextBlock Text="Quick Add (+1 Qty)" Foreground="#111827" FontSize="13" FontWeight="Medium"/>
+                                                    <TextBlock Text="Auto-increment stock, no modal" Foreground="#4B6358" FontSize="11"/>
+                                                </StackPanel>
+                                                <ToggleButton Grid.Column="1" IsChecked="{Binding BarcodeActionIsQuickAdd}"
+                                                              Style="{StaticResource IosToggle}"
+                                                              Click="BarcodeActionToggle_Click" VerticalAlignment="Center"/>
+                                            </Grid>
+                                        </Border>
+                                        <Border Background="#F0FAF5" CornerRadius="8" BorderBrush="#A5D6BE"
+                                                BorderThickness="1" Padding="12,10">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <TextBlock Text="Quick Update" Foreground="#111827" FontSize="13" FontWeight="Medium"/>
+                                                    <TextBlock Text="Open Edit modal pre-filled on scan" Foreground="#4B6358" FontSize="11"/>
+                                                </StackPanel>
+                                                <ToggleButton Grid.Column="1" IsChecked="{Binding BarcodeActionIsQuickUpdate}"
+                                                              Style="{StaticResource IosToggle}"
+                                                              Click="BarcodeActionToggle_Click" VerticalAlignment="Center"/>
+                                            </Grid>
+                                        </Border>
+                                    </StackPanel>
+                                </Border>
+                            </Popup>
+                        </Grid>
+
+                        <!-- Tab pill switcher -->
+                        <Border Background="#F4F8F6" CornerRadius="10"
+                                BorderBrush="#D5E5DD" BorderThickness="1"
+                                Padding="4">
+                            <StackPanel Orientation="Horizontal">
+                                <Border x:Name="Tab1Pill" CornerRadius="8" Background="#15803D"
+                                        BorderBrush="#15803D" BorderThickness="1"
+                                        Padding="12,7" Margin="0,0,4,0"
+                                        Cursor="Hand">
+                                    <Border.InputBindings>
+                                        <MouseBinding MouseAction="LeftClick" Command="{x:Null}"
+                                                      CommandParameter="ops"/>
+                                    </Border.InputBindings>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock x:Name="Tab1Icon" Text="&#xE7EF;" FontFamily="Segoe MDL2 Assets"
+                                                   FontSize="11" Foreground="White"
+                                                   VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                        <TextBlock x:Name="Tab1Text" Text="Inventory Operations"
+                                                   FontSize="12" FontWeight="SemiBold"
+                                                   Foreground="White"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border x:Name="Tab2Pill" CornerRadius="8" Background="Transparent"
+                                        Padding="12,7" Cursor="Hand">
+                                    <Border.InputBindings>
+                                        <MouseBinding MouseAction="LeftClick" Command="{x:Null}"
+                                                      CommandParameter="analyst"/>
+                                    </Border.InputBindings>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock x:Name="Tab2Icon" Text="&#xE9D2;" FontFamily="Segoe MDL2 Assets"
+                                                   FontSize="11" Foreground="#6B7280"
+                                                   VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                        <TextBlock x:Name="Tab2Text" Text="Full Inventory Analyst"
+                                                   FontSize="12" FontWeight="SemiBold" Foreground="#6B7280"/>
+                                        <Border CornerRadius="4" Background="#D1FAE5"
+                                                Padding="5,2" Margin="6,0,0,0" VerticalAlignment="Center">
+                                            <TextBlock Text="BI" FontSize="9" FontWeight="Bold" Foreground="#15803D"/>
+                                        </Border>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Grid>
             </Border>
 
-            <!-- Main content area -->
-            <Grid Grid.Row="1">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="*"/>
-            </Grid.RowDefinitions>
-
-            <!-- ── Quick Add Barcode strip ──────────────────────────────── -->
-            <Grid Grid.Row="0" Margin="0,0,0,14">
+            <!-- ═══ 4 KPI CARDS ═══ -->
+            <Grid Grid.Row="1" Margin="0,0,0,16">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="12"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-
-                <Border Background="#F7FCFA" CornerRadius="8"
-                        BorderBrush="#EBF7F1" BorderThickness="1"
-                        Grid.Column="0">
-                    <Grid>
-                        
-                        <TextBox x:Name="QuickAddBarcodeBox"
-                                 Background="Transparent" BorderThickness="0"
-                                 Foreground="#111827"
-                                 Padding="34,10,10,10"
-                                 KeyDown="QuickAddBarcodeBox_KeyDown"
-                                 TextChanged="QuickAddBarcodeBox_TextChanged"/>
-                        <TextBlock Text="Scan or type barcode, press Enter to add…"
-                                   Foreground="#4B6358" Margin="36,0,0,0"
-                                   VerticalAlignment="Center" IsHitTestVisible="False"
-                                   Visibility="{Binding ElementName=QuickAddBarcodeBox, Path=Text,
-                                                        Converter={StaticResource EmptyStringToVisibilityConverter}}"/>
-                    </Grid>
-                </Border>
-
-                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                    <!-- Spinner -->
-                    <Border x:Name="SpinnerBorder" Width="22" Height="22"
-                            Margin="0,0,10,0" Visibility="Collapsed">
-                        <Border.RenderTransformOrigin>0.5,0.5</Border.RenderTransformOrigin>
-                        <Border.RenderTransform>
-                            <RotateTransform x:Name="SpinnerRotate" Angle="0"/>
-                        </Border.RenderTransform>
-                        <Border.Triggers>
-                            <EventTrigger RoutedEvent="Border.Loaded">
-                                <BeginStoryboard>
-                                    <Storyboard RepeatBehavior="Forever">
-                                        <DoubleAnimation Storyboard.TargetName="SpinnerRotate"
-                                                         Storyboard.TargetProperty="Angle"
-                                                         From="0" To="360" Duration="0:0:0.9"/>
-                                    </Storyboard>
-                                </BeginStoryboard>
-                            </EventTrigger>
-                        </Border.Triggers>
-                        <Ellipse Width="20" Height="20" Stroke="#15803D"
-                                 StrokeThickness="2.5" StrokeDashArray="5,3"/>
-                    </Border>
-
-                    <TextBlock x:Name="LookupHintText" Text="" Foreground="#15803D"
-                               VerticalAlignment="Center" Margin="0,0,12,0" FontWeight="Medium"/>
-                    <Button Content="Quick Scan +" Click="QuickAddBarcode_Click"
-                            Style="{StaticResource PrimaryButton}"/>
-                </StackPanel>
-            </Grid>
-
-            <!-- ── Search + Actions toolbar ────────────────────────────── -->
-            <Grid Grid.Row="1" Margin="0,0,0,14">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="260"/>
                     <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
 
-                <!-- Search box -->
-                <Border Background="#F7FCFA" CornerRadius="8"
-                        BorderBrush="#EBF7F1" BorderThickness="1"
-                        Grid.Column="0">
+                <!-- KPI 1: Total Stock Valuation -->
+                <Border Grid.Column="0" Background="White" CornerRadius="16"
+                        BorderBrush="#E5E7EB" BorderThickness="1" Padding="20,18">
                     <Grid>
-                        <TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets"
-                                   FontSize="13" Foreground="#4B6358"
-                                   VerticalAlignment="Center" HorizontalAlignment="Left"
-                                   Margin="12,0,0,0"/>
-                        <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
-                                 Background="Transparent" BorderThickness="0"
-                                 Foreground="#111827"
-                                 Padding="34,10,10,10"/>
-                        <TextBlock Text="Search product name or category…"
-                                   Foreground="#4B6358" Margin="36,0,0,0"
-                                   VerticalAlignment="Center" IsHitTestVisible="False"
-                                   Visibility="{Binding SearchText,
-                                                Converter={StaticResource EmptyStringToVisibilityConverter}}"/>
+                        <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <Grid Grid.Row="0">
+                            <TextBlock Text="TOTAL STOCK VALUATION" FontSize="10"
+                                       FontWeight="SemiBold" Foreground="#6B7280"
+                                       VerticalAlignment="Center"/>
+                            <Border HorizontalAlignment="Right" Width="32" Height="32"
+                                    CornerRadius="8" Background="#D1FAE5">
+                                <TextBlock Text="&#xE7BF;" FontFamily="Segoe MDL2 Assets"
+                                           FontSize="14" Foreground="#15803D"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                        </Grid>
+                        <TextBlock Grid.Row="1" FontSize="28" FontWeight="ExtraBold"
+                                   Foreground="#111827" Margin="0,10,0,0">
+                            <TextBlock.Text>
+                                <MultiBinding StringFormat="&#x20B1;{0:N2}">
+                                    <Binding Path="TotalStockValue"/>
+                                </MultiBinding>
+                            </TextBlock.Text>
+                        </TextBlock>
+                        <TextBlock Grid.Row="2" FontSize="11" Foreground="#9CA3AF" Margin="0,4,0,0">
+                            <TextBlock.Text>
+                                <MultiBinding StringFormat="Avg. SKU price: &#x20B1;{0:N2}">
+                                    <Binding Path="AvgUnitPrice"/>
+                                </MultiBinding>
+                            </TextBlock.Text>
+                        </TextBlock>
                     </Grid>
                 </Border>
 
-                <!-- Right-side buttons -->
-                <StackPanel Grid.Column="2" Orientation="Horizontal"
-                            HorizontalAlignment="Right" VerticalAlignment="Center">
-
-                    <!-- ⚙ Settings icon → column visibility popup -->
-                    <Grid Margin="0,0,8,0">
-                        <!-- Anchor button -->
-                        <Button x:Name="SettingsBtn"
-                                Width="40" Height="40"
-                                Click="SettingsBtn_Click"
-                                ToolTip="Column settings"
-                                Style="{StaticResource SecondaryButton}"
-                                Padding="0">
-                            <TextBlock Text="&#xE713;"
-                                       FontFamily="Segoe MDL2 Assets"
-                                       FontSize="16"
-                                       Foreground="#4B6358"
-                                       HorizontalAlignment="Center"
+                <!-- KPI 2: Total SKUs & Units -->
+                <Border Grid.Column="2" Background="White" CornerRadius="16"
+                        BorderBrush="#E5E7EB" BorderThickness="1" Padding="20,18">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <Grid Grid.Row="0">
+                            <TextBlock Text="TOTAL SKUs &amp; UNITS" FontSize="10"
+                                       FontWeight="SemiBold" Foreground="#6B7280"
                                        VerticalAlignment="Center"/>
-                        </Button>
+                            <Border HorizontalAlignment="Right" Width="32" Height="32"
+                                    CornerRadius="8" Background="#F3F4F6">
+                                <TextBlock Text="&#xE8F1;" FontFamily="Segoe MDL2 Assets"
+                                           FontSize="14" Foreground="#6B7280"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                        </Grid>
+                        <StackPanel Grid.Row="1" Orientation="Horizontal"
+                                    VerticalAlignment="Center" Margin="0,10,0,0">
+                            <TextBlock Text="{Binding TotalItems, StringFormat='{}{0} SKUs'}"
+                                       FontSize="28" FontWeight="ExtraBold"
+                                       Foreground="#111827" Margin="0,0,10,0"/>
+                            <Border CornerRadius="6" Background="#D1FAE5"
+                                    BorderBrush="#A5D6BE" BorderThickness="1"
+                                    Padding="8,3" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding FilteredItems.Count, StringFormat='{}{0} units'}"
+                                           FontSize="10" FontWeight="SemiBold" Foreground="#15803D"/>
+                            </Border>
+                        </StackPanel>
+                        <TextBlock Grid.Row="2" Text="Distinct product lines tracked"
+                                   FontSize="11" Foreground="#9CA3AF" Margin="0,4,0,0"/>
+                    </Grid>
+                </Border>
 
-                        <!-- Dropdown panel -->
-                        <Popup x:Name="SettingsPopup"
-                               PlacementTarget="{Binding ElementName=SettingsBtn}"
-                               Placement="Bottom"
-                               StaysOpen="False"
-                               AllowsTransparency="True"
-                               PopupAnimation="Fade">
-                            <Border Background="#EBF7F1"
-                                    CornerRadius="12"
-                                    BorderBrush="#A5D6BE"
-                                    BorderThickness="1"
-                                    Padding="18,16"
-                                    MinWidth="280">
-                                <Border.Effect>
-                                    <DropShadowEffect Color="#DDF2E8" Opacity="0.45"
-                                                      BlurRadius="20" ShadowDepth="4" Direction="270"/>
-                                </Border.Effect>
-                                <StackPanel>
-                                    <!-- ── Section: Column Visibility ──────── -->
-                                    <TextBlock Text="COLUMN VISIBILITY"
-                                               FontSize="10"
-                                               FontWeight="SemiBold"
-                                               Foreground="#4B6358"
-                                               Margin="0,0,0,12"/>
+                <!-- KPI 3: Low Stock Alerts -->
+                <Border Grid.Column="4" Background="White" CornerRadius="16"
+                        BorderBrush="#E5E7EB" BorderThickness="1" Padding="20,18">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <Grid Grid.Row="0">
+                            <TextBlock Text="LOW STOCK ALERTS" FontSize="10"
+                                       FontWeight="SemiBold" Foreground="#6B7280"
+                                       VerticalAlignment="Center"/>
+                            <Border HorizontalAlignment="Right" Width="32" Height="32"
+                                    CornerRadius="8" Background="#FEF3C7">
+                                <TextBlock Text="&#xE7BA;" FontFamily="Segoe MDL2 Assets"
+                                           FontSize="14" Foreground="#D97706"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                        </Grid>
+                        <StackPanel Grid.Row="1" Orientation="Horizontal"
+                                    VerticalAlignment="Center" Margin="0,10,0,0">
+                            <TextBlock Text="{Binding LowStockCount}"
+                                       FontSize="28" FontWeight="ExtraBold"
+                                       Foreground="#D97706" Margin="0,0,10,0"/>
+                            <Border CornerRadius="6" Background="#FEF3C7"
+                                    BorderBrush="#FCD34D" BorderThickness="1"
+                                    Padding="8,3" VerticalAlignment="Center">
+                                <TextBlock Text="&#x2264; 25 units" FontSize="10"
+                                           FontWeight="SemiBold" Foreground="#92400E"/>
+                            </Border>
+                        </StackPanel>
+                        <TextBlock Grid.Row="2" Text="At or below reorder threshold"
+                                   FontSize="11" Foreground="#9CA3AF" Margin="0,4,0,0"/>
+                    </Grid>
+                </Border>
 
-                                    <!-- Qty toggle row -->
-                                    <Grid Margin="0,0,0,12">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="Auto"/>
-                                        </Grid.ColumnDefinitions>
-                                        <StackPanel VerticalAlignment="Center">
-                                            <TextBlock Text="Quantity"
-                                                       Foreground="#111827"
-                                                       FontSize="13"
-                                                       FontWeight="Medium"/>
-                                            <TextBlock Text="Show Qty column"
-                                                       Foreground="#4B6358"
-                                                       FontSize="11"/>
-                                        </StackPanel>
-                                        <ToggleButton Grid.Column="1"
-                                                      IsChecked="{Binding ShowQty}"
-                                                      Style="{StaticResource IosToggle}"
-                                                      Click="ColumnToggle_Click"
-                                                      VerticalAlignment="Center"/>
-                                    </Grid>
-
-                                    <!-- Category toggle row -->
-                                    <Grid Margin="0,0,0,12">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="Auto"/>
-                                        </Grid.ColumnDefinitions>
-                                        <StackPanel VerticalAlignment="Center">
-                                            <TextBlock Text="Category"
-                                                       Foreground="#111827"
-                                                       FontSize="13"
-                                                       FontWeight="Medium"/>
-                                            <TextBlock Text="Show Category column"
-                                                       Foreground="#4B6358"
-                                                       FontSize="11"/>
-                                        </StackPanel>
-                                        <ToggleButton Grid.Column="1"
-                                                      IsChecked="{Binding ShowCategory}"
-                                                      Style="{StaticResource IosToggle}"
-                                                      Click="ColumnToggle_Click"
-                                                      VerticalAlignment="Center"/>
-                                    </Grid>
-
-                                    <!-- Expiry toggle row -->
-                                    <Grid Margin="0,0,0,20">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="Auto"/>
-                                        </Grid.ColumnDefinitions>
-                                        <StackPanel VerticalAlignment="Center">
-                                            <TextBlock Text="Expiry Date"
-                                                       Foreground="#111827"
-                                                       FontSize="13"
-                                                       FontWeight="Medium"/>
-                                            <TextBlock Text="Show Expiry Date column"
-                                                       Foreground="#4B6358"
-                                                       FontSize="11"/>
-                                        </StackPanel>
-                                        <ToggleButton Grid.Column="1"
-                                                      IsChecked="{Binding ShowExpiry}"
-                                                      Style="{StaticResource IosToggle}"
-                                                      Click="ColumnToggle_Click"
-                                                      VerticalAlignment="Center"/>
-                                    </Grid>
-
-                                    <!-- Divider -->
-                                    <Border BorderBrush="#A5D6BE" BorderThickness="0,1,0,0"
-                                            Margin="0,0,0,16"/>
-
-                                    <!-- ── Section: Barcode Scan Action ─────── -->
-                                    <TextBlock Text="BARCODE SCAN ACTION"
-                                               FontSize="10"
-                                               FontWeight="SemiBold"
-                                               Foreground="#4B6358"
-                                               Margin="0,0,0,10"/>
-
-                                    <!-- Default / Modal Prompt -->
-                                    <Border Background="#EFF6FF" CornerRadius="8"
-                                            BorderBrush="#A5D6BE" BorderThickness="1"
-                                            Padding="12,10" Margin="0,0,0,6">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
-                                            <StackPanel VerticalAlignment="Center">
-                                                <TextBlock Text="Default (Modal Prompt)"
-                                                           Foreground="#111827"
-                                                           FontSize="13"
-                                                           FontWeight="Medium"/>
-                                                <TextBlock Text="Shows Add +1 / Edit buttons on scan"
-                                                           Foreground="#4B6358"
-                                                           FontSize="11"/>
-                                            </StackPanel>
-                                            <ToggleButton Grid.Column="1"
-                                                          IsChecked="{Binding BarcodeActionIsDefault}"
-                                                          Style="{StaticResource IosToggle}"
-                                                          Click="BarcodeActionToggle_Click"
-                                                          VerticalAlignment="Center"/>
-                                        </Grid>
-                                    </Border>
-
-                                    <!-- Quick Add +1 -->
-                                    <Border Background="#D1FAE5" CornerRadius="8"
-                                            BorderBrush="#A5D6BE" BorderThickness="1"
-                                            Padding="12,10" Margin="0,0,0,6">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
-                                            <StackPanel VerticalAlignment="Center">
-                                                <TextBlock Text="Quick Add (+1 Qty)"
-                                                           Foreground="#111827"
-                                                           FontSize="13"
-                                                           FontWeight="Medium"/>
-                                                <TextBlock Text="Auto-increment stock, no modal"
-                                                           Foreground="#4B6358"
-                                                           FontSize="11"/>
-                                            </StackPanel>
-                                            <ToggleButton Grid.Column="1"
-                                                          IsChecked="{Binding BarcodeActionIsQuickAdd}"
-                                                          Style="{StaticResource IosToggle}"
-                                                          Click="BarcodeActionToggle_Click"
-                                                          VerticalAlignment="Center"/>
-                                        </Grid>
-                                    </Border>
-
-                                    <!-- Quick Update -->
-                                    <Border Background="#F0FAF5" CornerRadius="8"
-                                            BorderBrush="#A5D6BE" BorderThickness="1"
-                                            Padding="12,10">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
-                                            <StackPanel VerticalAlignment="Center">
-                                                <TextBlock Text="Quick Update"
-                                                           Foreground="#111827"
-                                                           FontSize="13"
-                                                           FontWeight="Medium"/>
-                                                <TextBlock Text="Open Edit modal pre-filled on scan"
-                                                           Foreground="#4B6358"
-                                                           FontSize="11"/>
-                                            </StackPanel>
-                                            <ToggleButton Grid.Column="1"
-                                                          IsChecked="{Binding BarcodeActionIsQuickUpdate}"
-                                                          Style="{StaticResource IosToggle}"
-                                                          Click="BarcodeActionToggle_Click"
-                                                          VerticalAlignment="Center"/>
-                                        </Grid>
-                                    </Border>
-
+                <!-- KPI 4: Expiring Soon -->
+                <Border Grid.Column="6" CornerRadius="16"
+                        BorderBrush="#15803D" BorderThickness="1" Padding="20,18">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                            <GradientStop Color="#065F46" Offset="0"/>
+                            <GradientStop Color="#15803D" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Border.Background>
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <Grid Grid.Row="0">
+                            <TextBlock Text="EXPIRING SOON (&#x2264; 30 DAYS)" FontSize="10"
+                                       FontWeight="SemiBold" Foreground="#A7F3D0"
+                                       VerticalAlignment="Center"/>
+                            <Border HorizontalAlignment="Right" Width="32" Height="32"
+                                    CornerRadius="8" Background="#0D5C2C">
+                                <TextBlock Text="&#xE787;" FontFamily="Segoe MDL2 Assets"
+                                           FontSize="14" Foreground="#A7F3D0"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                        </Grid>
+                        <StackPanel Grid.Row="1" Orientation="Horizontal"
+                                    VerticalAlignment="Center" Margin="0,10,0,0">
+                            <TextBlock Text="{Binding ExpiringCount}"
+                                       FontSize="28" FontWeight="ExtraBold"
+                                       Foreground="White" Margin="0,0,10,0"/>
+                            <Border CornerRadius="20" Background="#DC2626"
+                                    Padding="8,3" VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Width="5" Height="5" Fill="White"
+                                             VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                    <TextBlock Text="Action Needed" FontSize="10"
+                                               FontWeight="SemiBold" Foreground="White"/>
                                 </StackPanel>
                             </Border>
-                        </Popup>
+                        </StackPanel>
+                        <TextBlock Grid.Row="2" Foreground="#A7F3D0"
+                                   FontSize="11" Margin="0,4,0,0"
+                                   Text="{Binding InventoryItems.Count, StringFormat='{}{0} urgent (&#x2264;15d)'}"/>
                     </Grid>
-
-                    <Button Content="+ Add Item"
-                            Command="{Binding AddItemCommand}"
-                            Style="{StaticResource PrimaryButton}"
-                            Margin="0,0,8,0"/>
-                    <Button Content="Refresh"
-                            Command="{Binding RefreshCommand}"
-                            Style="{StaticResource SecondaryButton}"/>
-                </StackPanel>
+                </Border>
             </Grid>
 
-            <!-- ── Inventory Table ──────────────────────────────────────── -->
-            <Border Grid.Row="2" Background="#F7FCFA" CornerRadius="10">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <DataGrid ItemsSource="{Binding FilteredItems}"
-                              SelectedItem="{Binding SelectedItem}"
-                              AutoGenerateColumns="False"
-                              IsReadOnly="True"
-                              CanUserAddRows="False"
-                              BorderThickness="0"
-                              Background="#F7FCFA"
-                              GridLinesVisibility="None"
-                              ColumnHeaderHeight="44"
-                              RowHeight="48">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="Barcode"
-                                               Binding="{Binding Barcode}"
-                                               Width="140"/>
-                            <DataGridTextColumn Header="Product Name"
-                                               Binding="{Binding ProductName}"
-                                               Width="*"/>
-                            <DataGridTextColumn x:Name="CategoryColumn"
-                                               Header="Category"
-                                               Binding="{Binding CategoryName}"
-                                               Width="*"/>
-                            <DataGridTextColumn x:Name="QtyColumn"
-                                               Header="Qty"
-                                               Binding="{Binding Quantity}"
-                                               Width="70"/>
-                            <DataGridTextColumn Header="Price"
-                                               Binding="{Binding Price, StringFormat=\{0:N2\}}"
-                                               Width="100"/>
-                            <DataGridTextColumn x:Name="ExpiryColumn"
-                                               Header="Expiry Date"
-                                               Binding="{Binding ExpiryDate, StringFormat=\{0:yyyy-MM-dd\}}"
-                                               Width="*"/>
-                            <DataGridTemplateColumn Header="Actions" Width="Auto" MinWidth="150">
-                                <DataGridTemplateColumn.CellTemplate>
-                                    <DataTemplate>
-                                        <StackPanel Orientation="Horizontal"
-                                                    HorizontalAlignment="Center"
-                                                    Margin="4,0">
-                                            <Button Content="Edit"
-                                                    Style="{StaticResource SecondaryButton}"
-                                                    Padding="12,6"
-                                                    Margin="0,0,6,0"
-                                                    Command="{Binding DataContext.EditItemCommand,
-                                                              RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                    CommandParameter="{Binding}"/>
-                                            <Button Content="Delete"
-                                                    Style="{StaticResource DangerButton}"
-                                                    Padding="12,6"
-                                                    Command="{Binding DataContext.DeleteItemCommand,
-                                                              RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                    CommandParameter="{Binding}"/>
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </DataGridTemplateColumn.CellTemplate>
-                            </DataGridTemplateColumn>
-                        </DataGrid.Columns>
-                    </DataGrid>
-                </ScrollViewer>
-            </Border>
+            <!-- ═══ TAB CONTENT ═══ -->
+            <Grid Grid.Row="2">
 
-            <!-- Dialog Overlay -->
-            <Border Grid.Row="0" Grid.RowSpan="3"
-                    Background="#80000000"
-                    CornerRadius="8" Padding="20"
-                    HorizontalAlignment="Stretch"
-                    VerticalAlignment="Stretch">
-                <Border.Style>
-                    <Style TargetType="Border">
-                        <Setter Property="Visibility" Value="Visible"/>
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding CurrentDialog}" Value="{x:Null}">
-                                <Setter Property="Visibility" Value="Collapsed"/>
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </Border.Style>
-                <ContentPresenter Content="{Binding CurrentDialog}"
-                                  HorizontalAlignment="Center"
-                                  VerticalAlignment="Center"/>
-            </Border>
-        </Grid>
-        </Grid>
+                <!-- TAB 1: INVENTORY OPERATIONS (default visible) -->
+                <Grid x:Name="PanelOperations" Visibility="Visible">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>  <!-- Mini-charts strip -->
+                        <RowDefinition Height="Auto"/>  <!-- Quick scan bar -->
+                        <RowDefinition Height="*"/>     <!-- Main table card -->
+                    </Grid.RowDefinitions>
 
-        <!-- Toast notification — floats top-right over all content -->
+                    <!-- ── Mini-charts strip (Category Distribution + Stock Health) ── -->
+                    <Grid Grid.Row="0" Margin="0,0,0,16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="7*"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="5*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Category Stock Distribution card -->
+                        <Border Grid.Column="0" Background="White" CornerRadius="16"
+                                BorderBrush="#E5E7EB" BorderThickness="1" Padding="20,16">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <Grid Grid.Row="0">
+                                    <StackPanel>
+                                        <TextBlock Text="Category Stock Distribution"
+                                                   FontSize="14" FontWeight="Bold" Foreground="#111827"/>
+                                        <TextBlock Text="Live proportional share across active retail product categories."
+                                                   FontSize="11" Foreground="#6B7280" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
+                                                VerticalAlignment="Top">
+                                        <Border x:Name="ByUnitsToggle" CornerRadius="6,0,0,6" Background="White"
+                                                BorderBrush="#E5E7EB" BorderThickness="1"
+                                                Padding="10,5" Cursor="Hand"
+                                                MouseLeftButtonDown="CategoryMetric_Click">
+                                            <TextBlock x:Name="ByUnitsToggleText" Text="By Units" FontSize="11"
+                                                       FontWeight="SemiBold" Foreground="#15803D"/>
+                                        </Border>
+                                        <Border x:Name="ByValueToggle" CornerRadius="0,6,6,0" Background="#F9FAFB"
+                                                BorderBrush="#E5E7EB" BorderThickness="1,1,1,1"
+                                                Padding="10,5" Margin="-1,0,0,0" Cursor="Hand"
+                                                MouseLeftButtonDown="CategoryMetric_Click">
+                                            <TextBlock x:Name="ByValueToggleText" Text="By Value (&#x20B1;)" FontSize="11"
+                                                       FontWeight="SemiBold" Foreground="#6B7280"/>
+                                        </Border>
+                                    </StackPanel>
+                                </Grid>
+                                <Grid Grid.Row="1" Margin="0,12,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="2*"/>
+                                        <ColumnDefinition Width="12"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <oxy:PlotView x:Name="MiniCategoryPlot" Grid.Column="0"
+                                                  Height="190"
+                                                  Background="Transparent"/>
+                                    <UniformGrid x:Name="MiniCategoryLegend" Grid.Column="2"
+                                                 Columns="2" VerticalAlignment="Center"/>
+                                </Grid>
+                                <!-- Static legend rows showing category info -->
+                                <StackPanel Grid.Row="2" Margin="0,8,0,0">
+                                    <TextBlock Text="Category breakdown based on current inventory."
+                                               FontSize="11" Foreground="#9CA3AF"
+                                               FontStyle="Italic"/>
+                                    <TextBlock Margin="0,6,0,0" FontSize="12" Foreground="#6B7280">
+                                        <TextBlock.Text>
+                                            <MultiBinding StringFormat="{}{0} SKUs across categories  •  Total value: &#x20B1;{1:N2}">
+                                                <Binding Path="TotalItems"/>
+                                                <Binding Path="TotalStockValue"/>
+                                            </MultiBinding>
+                                        </TextBlock.Text>
+                                    </TextBlock>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <!-- Stock Health & Shelf-Life Pulse card -->
+                        <Border Grid.Column="2" Background="White" CornerRadius="16"
+                                BorderBrush="#E5E7EB" BorderThickness="1" Padding="20,16">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <Grid Grid.Row="0">
+                                    <StackPanel>
+                                        <TextBlock Text="Stock Health &amp; Shelf-Life Pulse"
+                                                   FontSize="14" FontWeight="Bold" Foreground="#111827"/>
+                                        <TextBlock Text="SKU readiness &amp; near-expiry risk distribution."
+                                                   FontSize="11" Foreground="#6B7280" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <!-- SKU Condition Ratio label -->
+                                <Grid Grid.Row="1" Margin="0,14,0,6">
+                                    <TextBlock Text="SKU Condition Ratio" FontSize="11"
+                                               FontWeight="SemiBold" Foreground="#6B7280"
+                                               VerticalAlignment="Center"/>
+                                    <TextBlock HorizontalAlignment="Right" FontSize="11"
+                                               Foreground="#9CA3AF"
+                                               Text="{Binding TotalItems, StringFormat='{}{0} Total SKUs'}"/>
+                                </Grid>
+
+                                <!-- Segmented health bar -->
+                                <Grid Grid.Row="2" Height="14" Margin="0,0,0,16">
+                                    <Border CornerRadius="7" Background="#F1F5F9"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="7*"/>
+                                            <ColumnDefinition Width="2*"/>
+                                            <ColumnDefinition Width="1.5*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Grid.Column="0" CornerRadius="7,0,0,7" Background="#15803D"/>
+                                        <Border Grid.Column="1" Background="#F59E0B" Margin="2,0"/>
+                                        <Border Grid.Column="2" CornerRadius="0,7,7,0" Background="#EF4444"/>
+                                    </Grid>
+                                </Grid>
+
+                                <!-- Breakdown rows -->
+                                <StackPanel Grid.Row="3" Margin="0,0,0,0">
+                                    <Border Background="#F0FDF4" CornerRadius="8"
+                                            BorderBrush="#D1FAE5" BorderThickness="1"
+                                            Padding="10,8" Margin="0,0,0,6">
+                                        <Grid>
+                                            <StackPanel Orientation="Horizontal">
+                                                <Ellipse Width="8" Height="8" Fill="#15803D"
+                                                         VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                                <TextBlock Text="Optimal Stock &amp; Shelf Life"
+                                                           FontSize="12" FontWeight="Medium"
+                                                           Foreground="#374151"/>
+                                            </StackPanel>
+                                             <TextBlock HorizontalAlignment="Right"
+                                                        FontSize="12" FontWeight="Bold"
+                                                        Foreground="#111827"
+                                                        Text="{Binding TotalItems, StringFormat='{}{0} SKUs'}"/>
+                                        </Grid>
+                                    </Border>
+                                    <Border Background="#FFFBEB" CornerRadius="8"
+                                            BorderBrush="#FEF3C7" BorderThickness="1"
+                                            Padding="10,8" Margin="0,0,0,6">
+                                        <Grid>
+                                            <StackPanel Orientation="Horizontal">
+                                                <Ellipse Width="8" Height="8" Fill="#F59E0B"
+                                                         VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                                <TextBlock Text="Expiring in 16–30 Days / Low Stock"
+                                                           FontSize="12" FontWeight="Medium"
+                                                           Foreground="#92400E"/>
+                                            </StackPanel>
+                                             <TextBlock HorizontalAlignment="Right"
+                                                        FontSize="12" FontWeight="Bold"
+                                                        Foreground="#D97706"
+                                                        Text="{Binding LowStockCount, StringFormat='{}{0} SKUs'}"/>
+                                        </Grid>
+                                    </Border>
+                                    <Border Background="#FFF1F2" CornerRadius="8"
+                                            BorderBrush="#FEE2E2" BorderThickness="1"
+                                            Padding="10,8" Margin="0,0,0,10">
+                                        <Grid>
+                                            <StackPanel Orientation="Horizontal">
+                                                <Ellipse Width="8" Height="8" Fill="#EF4444"
+                                                         VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                                <TextBlock Text="Urgent Expiry (&#x2264; 15 Days)"
+                                                           FontSize="12" FontWeight="Medium"
+                                                           Foreground="#991B1B"/>
+                                            </StackPanel>
+                                             <TextBlock HorizontalAlignment="Right"
+                                                        FontSize="12" FontWeight="Bold"
+                                                        Foreground="#DC2626"
+                                                        Text="{Binding InventoryItems.Count, StringFormat='{}{0} SKUs'}"/>
+                                        </Grid>
+                                    </Border>
+                                    <!-- Near-expiry value at risk -->
+                                    <Border BorderBrush="#F1F5F9" BorderThickness="0,1,0,0" Padding="0,10,0,0">
+                                        <Grid>
+                                            <TextBlock Text="Near-Expiry Value at Risk (&#x2264;30d):"
+                                                       FontSize="11" Foreground="#9CA3AF"/>
+                                            <TextBlock HorizontalAlignment="Right"
+                                                       FontSize="12" FontWeight="Bold"
+                                                       Foreground="#DC2626">
+                                                <TextBlock.Text>
+                                                    <MultiBinding StringFormat="&#x20B1;{0:N2}">
+                                                        <Binding Path="NearExpiryValueAtRisk"/>
+                                                    </MultiBinding>
+                                                </TextBlock.Text>
+                                            </TextBlock>
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </Grid>
+
+                    <!-- ── Quick Scan Bar ── -->
+                    <Border Grid.Row="1" Background="White" CornerRadius="16"
+                            BorderBrush="#6EE7B7" BorderThickness="2"
+                            Padding="20,16" Margin="0,0,0,16">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <Grid Grid.Row="0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="12"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="12"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+
+                                <!-- Mode selector -->
+                                <Border Grid.Column="0" Background="#F4F8F6" CornerRadius="10"
+                                        BorderBrush="#D5E5DD" BorderThickness="1"
+                                        Padding="12,8">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="&#xE76C;" FontFamily="Segoe MDL2 Assets"
+                                                   FontSize="12" Foreground="#15803D"
+                                                   VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                        <TextBlock Text="MODE:" FontSize="10" FontWeight="Bold"
+                                                   Foreground="#6B7280" VerticalAlignment="Center"
+                                                   Margin="0,0,6,0"/>
+                                        <TextBlock Text="+1 Stock In" FontSize="12"
+                                                   FontWeight="SemiBold" Foreground="#111827"
+                                                   VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Barcode input -->
+                                <Border Grid.Column="2" Background="#F9FAFB" CornerRadius="10"
+                                        BorderBrush="#D1D5DB" BorderThickness="1" Height="44">
+                                    <Grid>
+                                        <TextBlock Text="&#xE76C;" FontFamily="Segoe MDL2 Assets"
+                                                   FontSize="14" Foreground="#15803D"
+                                                   VerticalAlignment="Center" Margin="14,0,0,0"/>
+                                        <TextBox x:Name="QuickAddBarcodeBox"
+                                                 Background="Transparent" BorderThickness="0"
+                                                 Foreground="#111827" FontSize="13"
+                                                 FontFamily="Consolas"
+                                                 VerticalContentAlignment="Center"
+                                                 Padding="38,0,80,0"
+                                                 CaretBrush="#15803D"
+                                                 KeyDown="QuickAddBarcodeBox_KeyDown"
+                                                 TextChanged="QuickAddBarcodeBox_TextChanged"/>
+                                        <TextBlock Text="Scan or type product barcode (e.g., 8850012111222) and press Enter..."
+                                                   Foreground="#9CA3AF" FontSize="12"
+                                                   FontStyle="Italic"
+                                                   Margin="38,0,0,0" VerticalAlignment="Center"
+                                                   IsHitTestVisible="False"
+                                                   Visibility="{Binding ElementName=QuickAddBarcodeBox, Path=Text,
+                                                                        Converter={StaticResource EmptyStringToVisibilityConverter}}"/>
+                                        <Border HorizontalAlignment="Right" CornerRadius="6"
+                                                Background="#E5E7EB" Padding="6,2"
+                                                Margin="0,0,10,0" VerticalAlignment="Center">
+                                            <TextBlock Text="ENTER &#x21B5;" FontSize="10"
+                                                       FontWeight="SemiBold" Foreground="#6B7280"/>
+                                        </Border>
+                                    </Grid>
+                                </Border>
+
+                                <!-- Quick Scan button -->
+                                <Button Grid.Column="4"
+                                        Content="Quick Scan +"
+                                        Click="QuickAddBarcode_Click"
+                                        Style="{StaticResource PrimaryButton}"
+                                        Padding="20,0" Height="44"/>
+                            </Grid>
+
+                            <!-- Sample barcodes + lookup hint -->
+                            <StackPanel Grid.Row="1" Orientation="Horizontal"
+                                        Margin="0,12,0,0">
+                                <!-- Spinner -->
+                                <Border x:Name="SpinnerBorder" Width="18" Height="18"
+                                        Margin="0,0,8,0" Visibility="Collapsed"
+                                        VerticalAlignment="Center">
+                                    <Border.RenderTransformOrigin>0.5,0.5</Border.RenderTransformOrigin>
+                                    <Border.RenderTransform>
+                                        <RotateTransform x:Name="SpinnerRotate" Angle="0"/>
+                                    </Border.RenderTransform>
+                                    <Border.Triggers>
+                                        <EventTrigger RoutedEvent="Border.Loaded">
+                                            <BeginStoryboard>
+                                                <Storyboard RepeatBehavior="Forever">
+                                                    <DoubleAnimation Storyboard.TargetName="SpinnerRotate"
+                                                                     Storyboard.TargetProperty="Angle"
+                                                                     From="0" To="360" Duration="0:0:0.9"/>
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </EventTrigger>
+                                    </Border.Triggers>
+                                    <Ellipse Width="16" Height="16" Stroke="#15803D"
+                                             StrokeThickness="2" StrokeDashArray="5,3"/>
+                                </Border>
+                                <TextBlock Text="Sample Barcodes:" FontSize="11"
+                                           Foreground="#9CA3AF" VerticalAlignment="Center"
+                                           Margin="0,0,8,0"/>
+                                <TextBlock x:Name="LookupHintText" Text="" Foreground="#15803D"
+                                           VerticalAlignment="Center" FontSize="11"
+                                           FontWeight="Medium" Margin="0,0,12,0"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- ── Main Inventory Table Card ── -->
+                    <Border Grid.Row="2" Background="White" CornerRadius="16"
+                            BorderBrush="#E5E7EB" BorderThickness="1">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>  <!-- Toolbar -->
+                                <RowDefinition Height="*"/>     <!-- DataGrid -->
+                            </Grid.RowDefinitions>
+
+                            <!-- Toolbar -->
+                            <Border Grid.Row="0" Background="#F9FAFB"
+                                    BorderBrush="#E5E7EB" BorderThickness="0,0,0,1"
+                                    CornerRadius="16,16,0,0" Padding="20,14">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" MaxWidth="380"/>
+                                        <ColumnDefinition Width="12"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <!-- Search -->
+                                    <Border Background="White" CornerRadius="10"
+                                            BorderBrush="#D1D5DB" BorderThickness="1" Height="38">
+                                        <Grid>
+                                            <TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets"
+                                                       FontSize="12" Foreground="#9CA3AF"
+                                                       VerticalAlignment="Center" Margin="12,0,0,0"/>
+                                            <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                                                     Background="Transparent" BorderThickness="0"
+                                                     Foreground="#111827" FontSize="12"
+                                                     VerticalContentAlignment="Center"
+                                                     Padding="32,0,10,0" CaretBrush="#15803D"/>
+                                            <TextBlock Text="Search barcode, product name, or category..."
+                                                       Foreground="#9CA3AF" FontSize="12"
+                                                       Margin="32,0,0,0" VerticalAlignment="Center"
+                                                       IsHitTestVisible="False"
+                                                       Visibility="{Binding SearchText,
+                                                                    Converter={StaticResource EmptyStringToVisibilityConverter}}"/>
+                                        </Grid>
+                                    </Border>
+
+                                    <!-- Right: filters + buttons -->
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal">
+                                        <!-- Refresh -->
+                                        <Button Content="Refresh"
+                                                Command="{Binding RefreshCommand}"
+                                                Style="{StaticResource SecondaryButton}"
+                                                Padding="12,0" Height="36"
+                                                Margin="0,0,8,0"/>
+                                        <!-- Add Item -->
+                                        <Button Content="+ Add Item"
+                                                Command="{Binding AddItemCommand}"
+                                                Style="{StaticResource PrimaryButton}"
+                                                Padding="16,0" Height="36"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <!-- Inventory DataGrid -->
+                            <DataGrid Grid.Row="1"
+                                      ItemsSource="{Binding FilteredItems}"
+                                      SelectedItem="{Binding SelectedItem}"
+                                      AutoGenerateColumns="False"
+                                      IsReadOnly="True"
+                                      CanUserAddRows="False"
+                                      BorderThickness="0"
+                                      Background="Transparent"
+                                      AlternatingRowBackground="#F9FAFB"
+                                      GridLinesVisibility="Horizontal"
+                                      HorizontalGridLinesBrush="#F1F5F9"
+                                      ColumnHeaderHeight="44"
+                                      RowHeight="52"
+                                      SelectionMode="Single"
+                                      SelectionUnit="FullRow"
+                                      HeadersVisibility="Column"
+                                      ColumnHeaderStyle="{StaticResource InvColHeader}"
+                                      RowStyle="{StaticResource InvRow}"
+                                      CellStyle="{StaticResource InvCell}"
+                                      PreviewMouseWheel="InventoryDataGrid_PreviewMouseWheel">
+                                <DataGrid.Columns>
+
+                                    <!-- Barcode -->
+                                    <DataGridTemplateColumn Header="BARCODE" Width="160">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Barcode, TargetNullValue='—'}"
+                                                           Foreground="#6B7280" FontSize="12"
+                                                           FontFamily="Consolas"
+                                                           VerticalAlignment="Center" Margin="14,0"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <!-- Product Name (sticky left) -->
+                                    <DataGridTextColumn Header="PRODUCT NAME"
+                                                        Binding="{Binding ProductName}"
+                                                        Width="2*"
+                                                        FontSize="13"/>
+
+                                    <!-- Category badge -->
+                                    <DataGridTemplateColumn x:Name="CategoryColumn"
+                                                            Header="CATEGORY" Width="140"
+                                                            SortMemberPath="CategoryName">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Border CornerRadius="6" Padding="10,4"
+                                                        HorizontalAlignment="Left" Margin="14,0"
+                                                        Background="#EFF6FF">
+                                                    <TextBlock Text="{Binding CategoryName, TargetNullValue='—'}"
+                                                               Foreground="#2563EB" FontSize="11"
+                                                               FontWeight="SemiBold"/>
+                                                </Border>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <!-- Qty with low-stock color -->
+                                    <DataGridTemplateColumn x:Name="QtyColumn"
+                                                            Header="QTY" Width="80"
+                                                            SortMemberPath="Quantity">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Border CornerRadius="20" Padding="10,4"
+                                                        HorizontalAlignment="Center">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Setter Property="Background" Value="#D1FAE5"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Quantity}" Value="0">
+                                                                    <Setter Property="Background" Value="#FEE2E2"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                    <TextBlock Text="{Binding Quantity}"
+                                                               FontSize="12" FontWeight="SemiBold"
+                                                               HorizontalAlignment="Center">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Foreground" Value="#15803D"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding Quantity}" Value="0">
+                                                                        <Setter Property="Foreground" Value="#DC2626"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </Border>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <!-- Acquisition Cost -->
+                                    <DataGridTemplateColumn Header="COST (&#x20B1;)" Width="110"
+                                                            SortMemberPath="Cost">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Foreground="#7C3AED" FontSize="13"
+                                                           VerticalAlignment="Center"
+                                                           HorizontalAlignment="Right"
+                                                           Margin="0,0,14,0">
+                                                    <TextBlock.Text>
+                                                        <MultiBinding StringFormat="&#x20B1;{0:N2}">
+                                                            <Binding Path="Cost"/>
+                                                        </MultiBinding>
+                                                    </TextBlock.Text>
+                                                </TextBlock>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <!-- Selling Price -->
+                                    <DataGridTemplateColumn Header="PRICE (&#x20B1;)" Width="110"
+                                                            SortMemberPath="Price">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Foreground="#374151" FontSize="13"
+                                                           VerticalAlignment="Center"
+                                                           HorizontalAlignment="Right"
+                                                           Margin="0,0,14,0">
+                                                    <TextBlock.Text>
+                                                        <MultiBinding StringFormat="&#x20B1;{0:N2}">
+                                                            <Binding Path="Price"/>
+                                                        </MultiBinding>
+                                                    </TextBlock.Text>
+                                                </TextBlock>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <!-- Total Value -->
+                                    <DataGridTemplateColumn Header="TOTAL VALUE (&#x20B1;)" Width="130"
+                                                            SortMemberPath="Price">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Foreground="#15803D" FontSize="13"
+                                                           FontWeight="SemiBold"
+                                                           VerticalAlignment="Center"
+                                                           HorizontalAlignment="Right"
+                                                           Margin="0,0,14,0">
+                                                    <TextBlock.Text>
+                                                        <MultiBinding StringFormat="&#x20B1;{0:N2}">
+                                                            <Binding Path="Price"/>
+                                                        </MultiBinding>
+                                                    </TextBlock.Text>
+                                                </TextBlock>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <!-- Expiry Date with days-left badge -->
+                                    <DataGridTemplateColumn x:Name="ExpiryColumn"
+                                                            Header="EXPIRY DATE" Width="160"
+                                                            SortMemberPath="ExpiryDate">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal"
+                                                            VerticalAlignment="Center" Margin="14,0">
+                                                    <TextBlock Text="{Binding ExpiryDate, StringFormat=\{0:yyyy-MM-dd\}, TargetNullValue='—'}"
+                                                               FontSize="12" Foreground="#374151"
+                                                               Margin="0,0,6,0"/>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <!-- Actions: Edit + Delete buttons -->
+                                    <DataGridTemplateColumn Header="ACTIONS"
+                                                            Width="Auto" MinWidth="130">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal"
+                                                            HorizontalAlignment="Center"
+                                                            VerticalAlignment="Center">
+                                                    <Button Content="Edit"
+                                                            Style="{StaticResource SecondaryButton}"
+                                                            Padding="10,5" FontSize="11"
+                                                            Margin="0,0,6,0"
+                                                            Command="{Binding DataContext.EditItemCommand,
+                                                                      RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding}"/>
+                                                    <Button Content="Delete"
+                                                            Style="{StaticResource DangerButton}"
+                                                            Padding="10,5" FontSize="11"
+                                                            Command="{Binding DataContext.DeleteItemCommand,
+                                                                      RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding}"/>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- TAB 2: FULL INVENTORY ANALYST (initially hidden) -->
+                <Grid x:Name="PanelAnalyst" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>  <!-- Analyst bar -->
+                        <RowDefinition Height="Auto"/>  <!-- Analyst KPIs -->
+                        <RowDefinition Height="Auto"/>  <!-- Analyst charts -->
+                        <RowDefinition Height="Auto"/>  <!-- Top SKU and expiry charts -->
+                        <RowDefinition Height="*"/>     <!-- SKU Risk Matrix -->
+                    </Grid.RowDefinitions>
+
+                    <!-- Analyst filter bar -->
+                    <Border Grid.Row="0" Background="White" CornerRadius="16"
+                            BorderBrush="#E5E7EB" BorderThickness="1"
+                            Padding="20,14" Margin="0,0,0,16">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Ellipse Width="10" Height="10" Fill="#15803D"
+                                         VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                <TextBlock Text="Executive Inventory Intelligence"
+                                           FontSize="14" FontWeight="Bold" Foreground="#111827"
+                                           VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                <Button Content="Export Analyst Report (CSV)"
+                                        Style="{StaticResource SecondaryButton}"
+                                        Padding="12,0" Height="34" Margin="0,0,8,0"/>
+                                <Button Content="Print Summary"
+                                        Style="{StaticResource SecondaryButton}"
+                                        Padding="12,0" Height="34"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Analyst KPI cards (4) -->
+                    <Grid Grid.Row="1" Margin="0,0,0,16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Analyst KPI 1: Total Inventory Value -->
+                        <Border Grid.Column="0" Background="White" CornerRadius="16"
+                                BorderBrush="#E5E7EB" BorderThickness="1" Padding="20,18">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <Grid Grid.Row="0">
+                                    <TextBlock Text="TOTAL INVENTORY VALUE" FontSize="10"
+                                               FontWeight="SemiBold" Foreground="#6B7280"
+                                               VerticalAlignment="Center"/>
+                                    <Border HorizontalAlignment="Right" Width="32" Height="32"
+                                            CornerRadius="8" Background="#D1FAE5">
+                                        <TextBlock Text="&#xE7BF;" FontFamily="Segoe MDL2 Assets"
+                                                   FontSize="14" Foreground="#15803D"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                </Grid>
+                                <TextBlock Grid.Row="1" FontSize="26" FontWeight="ExtraBold"
+                                           Foreground="#111827" Margin="0,10,0,0">
+                                    <TextBlock.Text>
+                                        <MultiBinding StringFormat="&#x20B1;{0:N2}">
+                                            <Binding Path="TotalStockValue"/>
+                                        </MultiBinding>
+                                    </TextBlock.Text>
+                                </TextBlock>
+                                <TextBlock Grid.Row="2" FontSize="11" Foreground="#9CA3AF" Margin="0,4,0,0"
+                                           Text="{Binding FilteredItems.Count, StringFormat='Across {0} units on hand'}"/>
+                            </Grid>
+                        </Border>
+
+                        <!-- Analyst KPI 2: Highest-Value Category -->
+                        <Border Grid.Column="2" Background="White" CornerRadius="16"
+                                BorderBrush="#E5E7EB" BorderThickness="1" Padding="20,18">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <Grid Grid.Row="0">
+                                    <TextBlock Text="HIGHEST-VALUE CATEGORY" FontSize="10"
+                                               FontWeight="SemiBold" Foreground="#6B7280"
+                                               VerticalAlignment="Center"/>
+                                    <Border HorizontalAlignment="Right" Width="32" Height="32"
+                                            CornerRadius="8" Background="#EEF2FF">
+                                        <TextBlock Text="&#xE734;" FontFamily="Segoe MDL2 Assets"
+                                                   FontSize="14" Foreground="#6366F1"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                </Grid>
+                                <TextBlock Grid.Row="1" Text="{Binding HighestValueCategory}"
+                                           FontSize="22" FontWeight="ExtraBold"
+                                           Foreground="#111827" Margin="0,10,0,0"
+                                           TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Grid.Row="2" FontSize="11"
+                                           Foreground="#6366F1" Margin="0,4,0,0">
+                                    <TextBlock.Text>
+                                        <MultiBinding StringFormat="&#x20B1;{0:N2}">
+                                            <Binding Path="HighestValueCategoryAmount"/>
+                                        </MultiBinding>
+                                    </TextBlock.Text>
+                                </TextBlock>
+                            </Grid>
+                        </Border>
+
+                        <!-- Analyst KPI 3: Expiry Value at Risk -->
+                        <Border Grid.Column="4" Background="White" CornerRadius="16"
+                                BorderBrush="#FEE2E2" BorderThickness="1" Padding="20,18">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <Grid Grid.Row="0">
+                                    <TextBlock Text="EXPIRY VALUE AT RISK (&#x2264;30d)" FontSize="10"
+                                               FontWeight="SemiBold" Foreground="#DC2626"
+                                               VerticalAlignment="Center"/>
+                                    <Border HorizontalAlignment="Right" Width="32" Height="32"
+                                            CornerRadius="8" Background="#FEE2E2">
+                                        <TextBlock Text="&#xE7BA;" FontFamily="Segoe MDL2 Assets"
+                                                   FontSize="14" Foreground="#DC2626"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                </Grid>
+                                <TextBlock Grid.Row="1" FontSize="26" FontWeight="ExtraBold"
+                                           Foreground="#DC2626" Margin="0,10,0,0">
+                                    <TextBlock.Text>
+                                        <MultiBinding StringFormat="&#x20B1;{0:N2}">
+                                            <Binding Path="NearExpiryValueAtRisk"/>
+                                        </MultiBinding>
+                                    </TextBlock.Text>
+                                </TextBlock>
+                                <TextBlock Grid.Row="2" Text="Of total stock capital exposed"
+                                           FontSize="11" Foreground="#9CA3AF" Margin="0,4,0,0"/>
+                            </Grid>
+                        </Border>
+
+                        <!-- Analyst KPI 4: Average SKU Unit Price (gradient green) -->
+                        <Border Grid.Column="6" CornerRadius="16"
+                                BorderBrush="#15803D" BorderThickness="1" Padding="20,18">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="#065F46" Offset="0"/>
+                                    <GradientStop Color="#15803D" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <Grid Grid.Row="0">
+                                    <TextBlock Text="AVERAGE SKU UNIT PRICE" FontSize="10"
+                                               FontWeight="SemiBold" Foreground="#A7F3D0"
+                                               VerticalAlignment="Center"/>
+                                    <Border HorizontalAlignment="Right" Width="32" Height="32"
+                                            CornerRadius="8" Background="#0D5C2C">
+                                        <TextBlock Text="&#xE7BF;" FontFamily="Segoe MDL2 Assets"
+                                                   FontSize="14" Foreground="#A7F3D0"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                </Grid>
+                                <TextBlock Grid.Row="1" FontSize="26" FontWeight="ExtraBold"
+                                           Foreground="White" Margin="0,10,0,0">
+                                    <TextBlock.Text>
+                                        <MultiBinding StringFormat="&#x20B1;{0:N2}">
+                                            <Binding Path="AvgUnitPrice"/>
+                                        </MultiBinding>
+                                    </TextBlock.Text>
+                                </TextBlock>
+                                <TextBlock Grid.Row="2" FontSize="11" Foreground="#A7F3D0" Margin="0,4,0,0"
+                                           Text="{Binding AvgUnitPrice, StringFormat='Weighted unit cost: &#x20B1;{0:N2}'}"/>
+                            </Grid>
+                        </Border>
+                    </Grid>
+
+                    <!-- Analyst charts: valuation donut, category comparison, top SKUs, expiry horizon -->
+                    <Grid Grid.Row="2" Margin="0,0,0,16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Background="White" CornerRadius="16"
+                                BorderBrush="#E5E7EB" BorderThickness="1" Padding="16">
+                            <StackPanel>
+                                <TextBlock Text="Category Valuation" FontSize="14" FontWeight="Bold" Foreground="#111827"/>
+                                <TextBlock Text="Share of total stock capital by category" FontSize="11" Foreground="#6B7280" Margin="0,2,0,0"/>
+                                <Grid Margin="0,8,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="2*"/>
+                                        <ColumnDefinition Width="10"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <oxy:PlotView x:Name="CategoryValuationPlot" Grid.Column="0"
+                                                  Height="240" Background="Transparent"/>
+                                    <StackPanel x:Name="CategoryValuationLegend" Grid.Column="2"
+                                                VerticalAlignment="Center"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="2" Background="White" CornerRadius="16"
+                                BorderBrush="#E5E7EB" BorderThickness="1" Padding="16">
+                            <StackPanel>
+                                <TextBlock Text="Units vs. Valuation by Category" FontSize="14" FontWeight="Bold" Foreground="#111827"/>
+                                <TextBlock Text="Physical stock volume compared with tied-up capital" FontSize="11" Foreground="#6B7280" Margin="0,2,0,0"/>
+                                <oxy:PlotView x:Name="UnitsVsValuePlot" Height="240" Margin="0,8,0,0" Background="Transparent"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <Grid Grid.Row="3" Margin="0,0,0,16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Background="White" CornerRadius="16"
+                                BorderBrush="#E5E7EB" BorderThickness="1" Padding="16">
+                            <StackPanel>
+                                <TextBlock Text="Top 8 Highest-Value SKUs" FontSize="14" FontWeight="Bold" Foreground="#111827"/>
+                                <TextBlock Text="Products ranked by quantity × unit price" FontSize="11" Foreground="#6B7280" Margin="0,2,0,0"/>
+                                <oxy:PlotView x:Name="TopSkusPlot" Height="260" Margin="0,8,0,0" Background="Transparent"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="2" Background="White" CornerRadius="16"
+                                BorderBrush="#E5E7EB" BorderThickness="1" Padding="16">
+                            <StackPanel>
+                                <TextBlock Text="Expiry Horizon" FontSize="14" FontWeight="Bold" Foreground="#111827"/>
+                                <TextBlock Text="Units grouped by remaining shelf life" FontSize="11" Foreground="#6B7280" Margin="0,2,0,0"/>
+                                <oxy:PlotView x:Name="ExpiryHorizonPlot" Height="260" Margin="0,8,0,0" Background="Transparent"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <!-- SKU Valuation & Risk Matrix -->
+                    <Border Grid.Row="4" Background="White" CornerRadius="16"
+                            BorderBrush="#E5E7EB" BorderThickness="1">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+
+                            <!-- Matrix header -->
+                            <Border Grid.Row="0" Background="#F9FAFB"
+                                    BorderBrush="#E5E7EB" BorderThickness="0,0,0,1"
+                                    CornerRadius="16,16,0,0" Padding="20,14">
+                                <Grid>
+                                    <StackPanel>
+                                        <TextBlock Text="SKU Valuation &amp; Risk Matrix"
+                                                   FontSize="14" FontWeight="Bold" Foreground="#111827"/>
+                                        <TextBlock Text="All SKUs ranked by total capital. Status tags: Healthy, Reorder Soon, Promo Markdown, Urgent Markdown."
+                                                   FontSize="11" Foreground="#6B7280" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <!-- Risk Matrix DataGrid -->
+                            <DataGrid Grid.Row="1"
+                                      ItemsSource="{Binding FilteredItems}"
+                                      SelectedItem="{Binding SelectedItem}"
+                                      AutoGenerateColumns="False"
+                                      IsReadOnly="True"
+                                      CanUserAddRows="False"
+                                      BorderThickness="0"
+                                      Background="Transparent"
+                                      AlternatingRowBackground="#F9FAFB"
+                                      GridLinesVisibility="Horizontal"
+                                      HorizontalGridLinesBrush="#F1F5F9"
+                                      ColumnHeaderHeight="44"
+                                      RowHeight="56"
+                                      SelectionMode="Single"
+                                      SelectionUnit="FullRow"
+                                      HeadersVisibility="Column"
+                                      ColumnHeaderStyle="{StaticResource InvColHeader}"
+                                      RowStyle="{StaticResource InvRow}"
+                                      CellStyle="{StaticResource InvCell}"
+                                      PreviewMouseWheel="InventoryDataGrid_PreviewMouseWheel">
+                                <DataGrid.Columns>
+
+                                    <!-- SKU / Product -->
+                                    <DataGridTemplateColumn Header="SKU / PRODUCT" Width="2*">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel VerticalAlignment="Center" Margin="14,0">
+                                                    <TextBlock Text="{Binding ProductName}"
+                                                               FontSize="13" FontWeight="Medium"
+                                                               Foreground="#111827"/>
+                                                    <TextBlock Text="{Binding Barcode, TargetNullValue='No barcode'}"
+                                                               FontSize="10" Foreground="#9CA3AF"
+                                                               FontFamily="Consolas" Margin="0,1,0,0"/>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <!-- Category -->
+                                    <DataGridTemplateColumn Header="CATEGORY" Width="130">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Border CornerRadius="6" Padding="8,3"
+                                                        HorizontalAlignment="Left" Margin="14,0"
+                                                        Background="#EFF6FF">
+                                                    <TextBlock Text="{Binding CategoryName, TargetNullValue='—'}"
+                                                               Foreground="#2563EB" FontSize="11"
+                                                               FontWeight="SemiBold"/>
+                                                </Border>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <!-- Unit Price -->
+                                    <DataGridTemplateColumn Header="UNIT PRICE (&#x20B1;)" Width="120">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Foreground="#374151" FontSize="13"
+                                                           VerticalAlignment="Center"
+                                                           HorizontalAlignment="Right"
+                                                           Margin="0,0,14,0">
+                                                    <TextBlock.Text>
+                                                        <MultiBinding StringFormat="&#x20B1;{0:N2}">
+                                                            <Binding Path="Price"/>
+                                                        </MultiBinding>
+                                                    </TextBlock.Text>
+                                                </TextBlock>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <!-- Qty -->
+                                    <DataGridTextColumn Header="QTY"
+                                                        Binding="{Binding Quantity}"
+                                                        Width="70"/>
+
+                                    <!-- Total Value -->
+                                    <DataGridTemplateColumn Header="TOTAL VALUE (&#x20B1;)" Width="130">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Foreground="#15803D" FontSize="13"
+                                                           FontWeight="SemiBold"
+                                                           VerticalAlignment="Center"
+                                                           HorizontalAlignment="Right"
+                                                           Margin="0,0,14,0">
+                                                    <TextBlock.Text>
+                                                        <MultiBinding StringFormat="&#x20B1;{0:N2}">
+                                                            <Binding Path="Price"/>
+                                                        </MultiBinding>
+                                                    </TextBlock.Text>
+                                                </TextBlock>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <!-- Days to Expiry -->
+                                    <DataGridTemplateColumn Header="DAYS TO EXPIRY" Width="130">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Status}"
+                                                           FontSize="11" VerticalAlignment="Center"
+                                                           Margin="14,0">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Foreground" Value="#374151"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Status}" Value="Expired">
+                                                                    <Setter Property="Foreground" Value="#DC2626"/>
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding Status}" Value="No Expiry">
+                                                                    <Setter Property="Foreground" Value="#9CA3AF"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <!-- Analyst Action Tag -->
+                                    <DataGridTemplateColumn Header="ANALYST ACTION TAG" Width="Auto" MinWidth="140">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Border CornerRadius="20" Padding="10,4"
+                                                        HorizontalAlignment="Center" Margin="8,0">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Setter Property="Background" Value="#D1FAE5"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Status}" Value="Expired">
+                                                                    <Setter Property="Background" Value="#FEE2E2"/>
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding Status}" Value="No Expiry">
+                                                                    <Setter Property="Background" Value="#F3F4F6"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                    <TextBlock FontSize="11" FontWeight="SemiBold">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Text"       Value="Healthy"/>
+                                                                <Setter Property="Foreground" Value="#15803D"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding Status}" Value="Expired">
+                                                                        <Setter Property="Text"       Value="Urgent Markdown"/>
+                                                                        <Setter Property="Foreground" Value="#DC2626"/>
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding Status}" Value="No Expiry">
+                                                                        <Setter Property="Text"       Value="No Expiry Risk"/>
+                                                                        <Setter Property="Foreground" Value="#6B7280"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </Border>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+            </Grid><!-- end tab content -->
+
+        </Grid><!-- end page content -->
+        </ScrollViewer>
+
+        <!-- Dialog Overlay -->
+        <Border Background="#80000000"
+                HorizontalAlignment="Stretch"
+                VerticalAlignment="Stretch"
+                Panel.ZIndex="50">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Visibility" Value="Visible"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding CurrentDialog}" Value="{x:Null}">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <ContentPresenter Content="{Binding CurrentDialog}"
+                              HorizontalAlignment="Center"
+                              VerticalAlignment="Center"/>
+        </Border>
+
+        <!-- Toast notification -->
         <components:ToastNotification x:Name="InventoryToast"
                                       Panel.ZIndex="100"
                                       VerticalAlignment="Top"
                                       HorizontalAlignment="Right"
                                       Margin="0,12,16,0"/>
 
-        <!-- Center banner — appears mid-screen on save/update/delete -->
+        <!-- Center banner -->
         <components:CenterBanner x:Name="InventoryCenterBanner"
                                  Panel.ZIndex="200"/>
+
     </Grid>
 </UserControl>

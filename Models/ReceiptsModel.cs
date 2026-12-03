@@ -10,5 +10,6 @@
             public string? TableNumber { get; set; }
             public string  Date        { get; set; } = string.Empty;
             public decimal Amount      { get; set; }
+            public ReceiptDetailsModel? Details { get; set; }
         }
     }

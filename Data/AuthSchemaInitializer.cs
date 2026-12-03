@@ -65,6 +65,7 @@ namespace SihyuPOSPayroll.Data
             ExecuteSql(conn, POSTables,       "POS");
             ExecuteSql(conn, SettingsTables,  "Settings");
             ExecuteSql(conn, HRTables,        "HR");
+            MigrateInventoryCostColumn(conn);
             MigrateOrderTypeColumn(conn);
             MigrateRolePermissionsTable(conn);
             MigrateAttendanceDropUnique(conn);
@@ -76,6 +77,31 @@ namespace SihyuPOSPayroll.Data
             cmd.CommandText = sql;
             cmd.ExecuteNonQuery();
             Debug.WriteLine($"[Schema] {label} tables ensured.");
+        }
+
+        private static void MigrateInventoryCostColumn(SqliteConnection conn)
+        {
+            bool hasCost = false;
+            using (var cmd = conn.CreateCommand())
+            {
+                cmd.CommandText = "PRAGMA table_info(inventory_items);";
+                using var reader = cmd.ExecuteReader();
+                while (reader.Read())
+                {
+                    if (string.Equals(reader.GetString(1), "Cost", StringComparison.OrdinalIgnoreCase))
+                    {
+                        hasCost = true;
+                        break;
+                    }
+                }
+            }
+
+            if (hasCost) return;
+
+            using var alter = conn.CreateCommand();
+            alter.CommandText = "ALTER TABLE inventory_items ADD COLUMN Cost REAL NOT NULL DEFAULT 0;";
+            alter.ExecuteNonQuery();
+            Debug.WriteLine("[Schema] Added inventory_items.Cost column.");
         }
 
         // ── Auth ──────────────────────────────────────────────────────────────
@@ -189,6 +215,7 @@ namespace SihyuPOSPayroll.Data
                 ProductName  TEXT    NOT NULL,
                 CategoryName TEXT,
                 Quantity     INTEGER NOT NULL DEFAULT 0,
+                Cost         REAL    NOT NULL DEFAULT 0,
                 Price        REAL    NOT NULL DEFAULT 0,
                 ExpiryDate   TEXT,                       -- DATE as TEXT 'YYYY-MM-DD'
                 ImagePath    TEXT,

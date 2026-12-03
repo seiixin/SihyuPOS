@@ -3,6 +3,35 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:oxy="http://oxyplot.org/wpf"
              >
+    <UserControl.Resources>
+        <Style x:Key="DashboardShortcutCard" TargetType="Button">
+            <Setter Property="Height" Value="94"/>
+            <Setter Property="Padding" Value="18,14"/>
+            <Setter Property="Margin" Value="0"/>
+            <Setter Property="Background" Value="#F7FCFA"/>
+            <Setter Property="BorderBrush" Value="#D1FAE5"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Foreground" Value="#111827"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="ShortcutBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="12" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ShortcutBorder" Property="Opacity" Value="0.9"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="ShortcutBorder" Property="Opacity" Value="0.84"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
 
     <ScrollViewer Style="{StaticResource MinimalistScrollViewer}"
                   VerticalScrollBarVisibility="Auto"
@@ -37,14 +66,14 @@
                 </Grid.ColumnDefinitions>
 
                 <!-- Total Sales Today -->
-                <Border Grid.Column="0" Background="#F7FCFA" CornerRadius="10" Padding="20">
+                <Border Grid.Column="0" Background="#ECFDF5" BorderBrush="#A7F3D0" BorderThickness="1" CornerRadius="12" Padding="20">
                     <StackPanel>
-                        <Border Width="40" Height="40" Background="#D1FAE5"
+                        <Border Width="40" Height="40" Background="#10B981"
                                 CornerRadius="10" HorizontalAlignment="Left"
                                 Margin="0,0,0,12">
                             <TextBlock Text="&#xE8FD;"
                                        FontFamily="Segoe MDL2 Assets" FontSize="18"
-                                       Foreground="#15803D"
+                                       Foreground="White"
                                        HorizontalAlignment="Center"
                                        VerticalAlignment="Center"/>
                         </Border>
@@ -61,14 +90,14 @@
                 </Border>
 
                 <!-- Total Sales This Year -->
-                <Border Grid.Column="2" Background="#F7FCFA" CornerRadius="10" Padding="20">
+                <Border Grid.Column="2" Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="12" Padding="20">
                     <StackPanel>
-                        <Border Width="40" Height="40" Background="#D1FAE5"
+                        <Border Width="40" Height="40" Background="#3B82F6"
                                 CornerRadius="10" HorizontalAlignment="Left"
                                 Margin="0,0,0,12">
                             <TextBlock Text="&#xE9F9;"
                                        FontFamily="Segoe MDL2 Assets" FontSize="18"
-                                       Foreground="#4B6358"
+                                       Foreground="White"
                                        HorizontalAlignment="Center"
                                        VerticalAlignment="Center"/>
                         </Border>
@@ -81,14 +110,14 @@
                 </Border>
 
                 <!-- Total Orders Today -->
-                <Border Grid.Column="4" Background="#F7FCFA" CornerRadius="10" Padding="20">
+                <Border Grid.Column="4" Background="#FFF7ED" BorderBrush="#FED7AA" BorderThickness="1" CornerRadius="12" Padding="20">
                     <StackPanel>
-                        <Border Width="40" Height="40" Background="#EFF6FF"
+                        <Border Width="40" Height="40" Background="#F59E0B"
                                 CornerRadius="10" HorizontalAlignment="Left"
                                 Margin="0,0,0,12">
                             <TextBlock Text="&#xE8B3;"
                                        FontFamily="Segoe MDL2 Assets" FontSize="18"
-                                       Foreground="#60A5FA"
+                                       Foreground="White"
                                        HorizontalAlignment="Center"
                                        VerticalAlignment="Center"/>
                         </Border>
@@ -101,14 +130,14 @@
                 </Border>
 
                 <!-- Active Employees -->
-                <Border Grid.Column="6" Background="#F7FCFA" CornerRadius="10" Padding="20">
+                <Border Grid.Column="6" Background="#FAF5FF" BorderBrush="#E9D5FF" BorderThickness="1" CornerRadius="12" Padding="20">
                     <StackPanel>
-                        <Border Width="40" Height="40" Background="#FAF0FF"
+                        <Border Width="40" Height="40" Background="#8B5CF6"
                                 CornerRadius="10" HorizontalAlignment="Left"
                                 Margin="0,0,0,12">
                             <TextBlock Text="&#xE779;"
                                        FontFamily="Segoe MDL2 Assets" FontSize="18"
-                                       Foreground="#C084FC"
+                                       Foreground="White"
                                        HorizontalAlignment="Center"
                                        VerticalAlignment="Center"/>
                         </Border>
@@ -121,14 +150,14 @@
                 </Border>
 
                 <!-- Low Stock Items -->
-                <Border Grid.Column="8" Background="#F7FCFA" CornerRadius="10" Padding="20">
+                <Border Grid.Column="8" Background="#FFF1F2" BorderBrush="#FECDD3" BorderThickness="1" CornerRadius="12" Padding="20">
                     <StackPanel>
-                        <Border Width="40" Height="40" Background="#FFFBEB"
+                        <Border Width="40" Height="40" Background="#EF4444"
                                 CornerRadius="10" HorizontalAlignment="Left"
                                 Margin="0,0,0,12">
                             <TextBlock Text="&#xE7BA;"
                                        FontFamily="Segoe MDL2 Assets" FontSize="18"
-                                       Foreground="#D97706"
+                                       Foreground="White"
                                        HorizontalAlignment="Center"
                                        VerticalAlignment="Center"/>
                         </Border>
@@ -143,6 +172,31 @@
                                    Margin="0,6,0,0"/>
                     </StackPanel>
                 </Border>
+            </Grid>
+
+            <!-- ── Quick navigation KPI cards ───────────────────────── -->
+            <Grid Margin="0,0,0,20">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Button Grid.Column="0" Style="{StaticResource DashboardShortcutCard}" Background="#1E3A5F" BorderBrush="#315A88" Foreground="White" Click="SalesAnalyticsShortcut_Click">
+                    <StackPanel Orientation="Horizontal">
+                        <Border Width="42" Height="42" CornerRadius="11" Background="#D1FAE5" Margin="0,0,14,0"><TextBlock Text="&#xE8FD;" FontFamily="Segoe MDL2 Assets" FontSize="19" Foreground="#065F46" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                        <StackPanel VerticalAlignment="Center"><TextBlock Text="Sales Analytics" FontSize="14" FontWeight="Bold" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/><TextBlock Text="View revenue and profit insights" FontSize="11" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Opacity="0.72" Margin="0,3,0,0"/></StackPanel>
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="2" Style="{StaticResource DashboardShortcutCard}" Background="#B45309" BorderBrush="#D97706" Foreground="White" Click="InventoryAnalyticsShortcut_Click">
+                    <StackPanel Orientation="Horizontal">
+                        <Border Width="42" Height="42" CornerRadius="11" Background="#FEF3C7" Margin="0,0,14,0"><TextBlock Text="&#xE7B8;" FontFamily="Segoe MDL2 Assets" FontSize="19" Foreground="#7C2D12" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                        <StackPanel VerticalAlignment="Center"><TextBlock Text="Inventory Analytics" FontSize="14" FontWeight="Bold" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/><TextBlock Text="Review stock value and movement" FontSize="11" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Opacity="0.72" Margin="0,3,0,0"/></StackPanel>
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="4" Style="{StaticResource DashboardShortcutCard}" Background="#065F46" BorderBrush="#047857" Foreground="White" Click="RenameStoreShortcut_Click">
+                    <StackPanel Orientation="Horizontal">
+                        <Border Width="42" Height="42" CornerRadius="11" Background="#D1FAE5" Margin="0,0,14,0"><TextBlock Text="&#xE70F;" FontFamily="Segoe MDL2 Assets" FontSize="19" Foreground="#065F46" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                        <StackPanel VerticalAlignment="Center"><TextBlock Text="Rename Store" FontSize="14" FontWeight="Bold" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/><TextBlock Text="Update the store display name" FontSize="11" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Opacity="0.72" Margin="0,3,0,0"/></StackPanel>
+                    </StackPanel>
+                </Button>
             </Grid>
 
             <!-- ── Sales Chart ────────────────────────────────────────── -->

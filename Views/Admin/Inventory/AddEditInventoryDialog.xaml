@@ -126,9 +126,11 @@
                               IsEditable="True"/>
                 </StackPanel>
 
-                <!-- Quantity & Price (side by side) -->
+                <!-- Quantity, Cost, and selling Price -->
                 <Grid Margin="0,0,0,16">
                     <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="12"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="12"/>
                         <ColumnDefinition Width="*"/>
@@ -140,6 +142,7 @@
                         <Border Background="#161929" CornerRadius="8"
                                 BorderBrush="#A5D6BE" BorderThickness="1">
                             <TextBox x:Name="QuantityTextBox"
+                                     TabIndex="0"
                                      Background="Transparent" BorderThickness="0"
                                      Foreground="#F7FCFA" FontSize="13"
                                      Padding="12,10,10,10"
@@ -149,6 +152,26 @@
                         </Border>
                     </StackPanel>
                     <StackPanel Grid.Column="2">
+                        <TextBlock Text="Cost *"
+                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                   FontWeight="Medium" Margin="0,0,0,4"/>
+                        <Border Background="#161929" CornerRadius="8"
+                                BorderBrush="#A5D6BE" BorderThickness="1">
+                            <Grid>
+                                <TextBlock Text="₱" Foreground="#4B6358" FontSize="13"
+                                           VerticalAlignment="Center" Margin="12,0,0,0"/>
+                                <TextBox x:Name="CostTextBox"
+                                         TabIndex="1"
+                                         Background="Transparent" BorderThickness="0"
+                                         Foreground="#F7FCFA" FontSize="13"
+                                         Padding="26,10,10,10"
+                                         CaretBrush="#15803D" SelectionBrush="#15803D"
+                                         GotFocus="PriceTextBox_GotFocus"
+                                         PreviewTextInput="PriceValidationTextBox"/>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                    <StackPanel Grid.Column="4">
                         <TextBlock Text="Price *"
                                    Foreground="{StaticResource TextSecondaryBrush}"
                                    FontWeight="Medium" Margin="0,0,0,4"/>
@@ -158,6 +181,7 @@
                                 <TextBlock Text="₱" Foreground="#4B6358" FontSize="13"
                                            VerticalAlignment="Center" Margin="12,0,0,0"/>
                                 <TextBox x:Name="PriceTextBox"
+                                         TabIndex="2"
                                          Background="Transparent" BorderThickness="0"
                                          Foreground="#F7FCFA" FontSize="13"
                                          Padding="26,10,10,10"

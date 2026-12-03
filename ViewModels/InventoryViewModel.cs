@@ -1,6 +1,7 @@
 using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using System.Windows;
@@ -167,18 +168,109 @@ namespace SihyuPOSPayroll.ViewModels
         public ICommand DeleteItemCommand { get; }
         public ICommand RefreshCommand    { get; }
 
+        // ── KPI properties ────────────────────────────────────────────────────
+        private int     _totalItems;
+        private decimal _totalStockValue;
+        private int     _lowStockCount;
+        private int     _expiringCount;
+
+        public int TotalItems
+        {
+            get => _totalItems;
+            private set { _totalItems = value; OnPropertyChanged(); }
+        }
+
+        public decimal TotalStockValue
+        {
+            get => _totalStockValue;
+            private set { _totalStockValue = value; OnPropertyChanged(); }
+        }
+
+        public int LowStockCount
+        {
+            get => _lowStockCount;
+            private set { _lowStockCount = value; OnPropertyChanged(); }
+        }
+
+        public int ExpiringCount
+        {
+            get => _expiringCount;
+            private set { _expiringCount = value; OnPropertyChanged(); }
+        }
+
+        // ── Analyst KPI properties ─────────────────────────────────────────────
+        private decimal _nearExpiryValueAtRisk;
+        private decimal _avgUnitPrice;
+        private string  _highestValueCategory = "—";
+        private decimal _highestValueCategoryAmount;
+
+        public decimal NearExpiryValueAtRisk
+        {
+            get => _nearExpiryValueAtRisk;
+            private set { _nearExpiryValueAtRisk = value; OnPropertyChanged(); }
+        }
+
+        public decimal AvgUnitPrice
+        {
+            get => _avgUnitPrice;
+            private set { _avgUnitPrice = value; OnPropertyChanged(); }
+        }
+
+        public string HighestValueCategory
+        {
+            get => _highestValueCategory;
+            private set { _highestValueCategory = value; OnPropertyChanged(); }
+        }
+
+        public decimal HighestValueCategoryAmount
+        {
+            get => _highestValueCategoryAmount;
+            private set { _highestValueCategoryAmount = value; OnPropertyChanged(); }
+        }
+
         private void LoadInventoryItems()
         {
             try
             {
                 FilteredItems  = _inventoryService.GetAllItems();
                 InventoryItems = _inventoryService.GetExpiringItems();
+                RefreshKpis();
             }
             catch (Exception ex)
             {
                 MessageBox.Show($"Error loading inventory items: {ex.Message}", "Error",
                     MessageBoxButton.OK, MessageBoxImage.Error);
             }
+        }
+
+        private void RefreshKpis()
+        {
+            try
+            {
+                var all = _inventoryService.GetAllItems();
+                TotalItems      = all.Count;
+                TotalStockValue = all.Sum(i => i.Price * i.Quantity);
+                LowStockCount   = _inventoryService.GetLowStockItems(10).Count;
+                ExpiringCount   = _inventoryService.GetExpiringItems().Count;
+                AvgUnitPrice    = TotalItems > 0 ? all.Average(i => i.Price) : 0;
+
+                // Near-expiry value at risk (items expiring within 30 days)
+                var today = DateTime.Today;
+                NearExpiryValueAtRisk = all
+                    .Where(i => i.ExpiryDate.HasValue && (i.ExpiryDate.Value - today).TotalDays <= 30)
+                    .Sum(i => i.Price * i.Quantity);
+
+                // Highest-value category
+                var catGroup = all
+                    .GroupBy(i => i.CategoryName ?? "Uncategorized")
+                    .Select(g => new { Category = g.Key, Total = g.Sum(i => i.Price * i.Quantity) })
+                    .OrderByDescending(g => g.Total)
+                    .FirstOrDefault();
+
+                HighestValueCategory       = catGroup?.Category ?? "—";
+                HighestValueCategoryAmount = catGroup?.Total ?? 0;
+            }
+            catch { /* non-critical */ }
         }
 
         private void FilterItems()
@@ -231,6 +323,7 @@ namespace SihyuPOSPayroll.ViewModels
                 item.ProductName  = src.ProductName;
                 item.CategoryName = src.CategoryName;
                 item.Quantity     = src.Quantity;
+                item.Cost         = src.Cost;
                 item.Price        = src.Price;
                 item.ExpiryDate   = src.ExpiryDate;
                 item.ImagePath    = src.ImagePath;
@@ -484,6 +577,7 @@ namespace SihyuPOSPayroll.ViewModels
                 ProductName  = src.ProductName,
                 CategoryName = src.CategoryName,
                 Quantity     = src.Quantity,
+                Cost         = src.Cost,
                 Price        = src.Price,
                 ExpiryDate   = src.ExpiryDate,
                 ImagePath    = src.ImagePath,

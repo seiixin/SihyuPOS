@@ -36,6 +36,7 @@ namespace SihyuPOSPayroll.Views.Admin.Inventory
         public string  ProductName  { get; private set; } = string.Empty;
         public string? CategoryName { get; private set; }
         public int     Quantity     { get; private set; }
+        public decimal Cost        { get; private set; }
         public decimal Price        { get; private set; }
         public DateTime? ExpiryDate { get; private set; }
         public string? ImagePath    { get; private set; }
@@ -52,6 +53,7 @@ namespace SihyuPOSPayroll.Views.Admin.Inventory
         {
             InitializeComponent();
             QuantityTextBox.Text = "0";
+            CostTextBox.Text     = ".00";
             PriceTextBox.Text    = ".00";
             LoadCategories();
             PreviewKeyDown += Dialog_PreviewKeyDown;
@@ -60,14 +62,15 @@ namespace SihyuPOSPayroll.Views.Admin.Inventory
                 if (!string.IsNullOrWhiteSpace(BarcodeTextBox.Text))
                     ApplyJsonLookup(BarcodeTextBox.Text, overwriteBlankOnly: true);
 
-                // Auto-focus the Price field so the user can type immediately
-                // without needing a mouse click. SelectAll clears the default ".00".
+                // Auto-focus the Cost field so the user can enter acquisition cost
+                // immediately. SelectAll clears the default ".00"; Tab then moves
+                // naturally to the selling Price field.
                 // DispatcherPriority.ContextIdle ensures this runs after the button's
                 // MouseUp event finishes — preventing the click from deselecting the text.
                 Dispatcher.InvokeAsync(() =>
                 {
-                    PriceTextBox.Focus();
-                    PriceTextBox.SelectAll();
+                    CostTextBox.Focus();
+                    CostTextBox.SelectAll();
                 }, System.Windows.Threading.DispatcherPriority.ContextIdle);
             };
         }
@@ -131,6 +134,7 @@ namespace SihyuPOSPayroll.Views.Admin.Inventory
             ProductNameTextBox.Text       = item.ProductName;
             CategoryComboBox.Text         = item.CategoryName ?? string.Empty;
             QuantityTextBox.Text          = item.Quantity.ToString();
+            CostTextBox.Text              = item.Cost.ToString("0.00");
             PriceTextBox.Text             = item.Price.ToString("0.00");
             ExpiryDatePicker.SelectedDate = item.ExpiryDate;
             SetImagePath(item.ImagePath);
@@ -436,6 +440,17 @@ namespace SihyuPOSPayroll.Views.Admin.Inventory
                 return;
             }
 
+            if (!decimal.TryParse(CostTextBox.Text,
+                    System.Globalization.NumberStyles.Currency | System.Globalization.NumberStyles.Number,
+                    System.Globalization.CultureInfo.CurrentCulture, out decimal cost)
+                || cost < 0)
+            {
+                MessageBox.Show("Please enter a valid cost (0.00 or more).", "Validation",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                CostTextBox.Focus();
+                return;
+            }
+
             if (ExpiryDatePicker.SelectedDate.HasValue &&
                 ExpiryDatePicker.SelectedDate.Value.Date < DateTime.Today)
             {
@@ -450,6 +465,7 @@ namespace SihyuPOSPayroll.Views.Admin.Inventory
             CategoryName = string.IsNullOrWhiteSpace(CategoryComboBox.Text)
                            ? null : CategoryComboBox.Text.Trim();
             Quantity     = qty;
+            Cost         = cost;
             Price        = price;
             ExpiryDate   = ExpiryDatePicker.SelectedDate;
             // ImagePath already set via SetImagePath()

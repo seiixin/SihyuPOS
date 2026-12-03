@@ -9,6 +9,8 @@ namespace SihyuPOSPayroll.Models
         public string   ProductName  { get; set; } = string.Empty;
         public string?  CategoryName { get; set; }
         public int      Quantity     { get; set; }
+        /// <summary>Unit acquisition cost, separate from the customer-facing selling price.</summary>
+        public decimal  Cost         { get; set; }
         public decimal  Price        { get; set; }
         public DateTime? ExpiryDate  { get; set; }
         /// <summary>Optional local file path or URL for the product image.</summary>

@@ -2,93 +2,33 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:helpers="clr-namespace:SihyuPOSPayroll.Helpers"
+             xmlns:models="clr-namespace:SihyuPOSPayroll.Models"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:models="clr-namespace:SihyuPOSPayroll.Models"
              mc:Ignorable="d"
-             
-             d:DesignHeight="600"
-             d:DesignWidth="900">
+             d:DesignHeight="700" d:DesignWidth="1100">
 
     <UserControl.Resources>
-        <helpers:EmptyStringToVisibilityConverter x:Key="EmptyStringToVisibilityConverter" />
 
-        <x:Array x:Key="EditableStatuses" Type="{x:Type models:LeaveStatus}">
-            <models:LeaveStatus>Pending</models:LeaveStatus>
-            <models:LeaveStatus>Approved</models:LeaveStatus>
-            <models:LeaveStatus>Rejected</models:LeaveStatus>
-        </x:Array>
-
-        <Style x:Key="CellCombo" TargetType="ComboBox">
-            <Setter Property="IsEditable" Value="False"/>
-            <Setter Property="IsReadOnly" Value="True"/>
-        </Style>
-        <Style x:Key="CellComboEditing" TargetType="ComboBox" BasedOn="{StaticResource CellCombo}">
-            <Setter Property="SelectedItem"
-                    Value="{Binding Status, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
-        </Style>
-
-        <!-- ── Styled TabItem so both tabs look dark/green ── -->
-        <Style x:Key="DarkTabItem" TargetType="TabItem">
-            <Setter Property="Foreground"       Value="#4B6358"/>
-            <Setter Property="Background"       Value="Transparent"/>
-            <Setter Property="BorderThickness"  Value="0"/>
-            <Setter Property="Padding"          Value="18,10"/>
-            <Setter Property="FontSize"         Value="14"/>
-            <Setter Property="FontFamily"       Value="Segoe UI"/>
-            <Setter Property="Cursor"           Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="TabItem">
-                        <Border x:Name="TabBorder"
-                                Background="Transparent"
-                                BorderBrush="Transparent"
-                                BorderThickness="0,0,0,2"
-                                Padding="{TemplateBinding Padding}">
-                            <TextBlock x:Name="TabText"
-                                       Text="{TemplateBinding Header}"
-                                       Foreground="{TemplateBinding Foreground}"
-                                       FontSize="{TemplateBinding FontSize}"
-                                       FontFamily="{TemplateBinding FontFamily}"
-                                       VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="TabBorder" Property="BorderBrush" Value="#15803D"/>
-                                <Setter TargetName="TabText"   Property="Foreground"  Value="#111827"/>
-                            </Trigger>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="TabText" Property="Foreground" Value="#111827"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <!-- ── Kill the inner DatePickerTextBox rectangle ── -->
+        <!-- ── DatePickerTextBox: no inner rectangle ── -->
         <Style x:Key="CleanDatePickerTextBox" TargetType="DatePickerTextBox">
-            <Setter Property="Background"      Value="Transparent"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Padding"         Value="10,0"/>
-            <Setter Property="Foreground"      Value="#111827"/>
-            <Setter Property="CaretBrush"      Value="#15803D"/>
-            <Setter Property="SelectionBrush"  Value="#15803D"/>
+            <Setter Property="Background"             Value="Transparent"/>
+            <Setter Property="BorderThickness"        Value="0"/>
+            <Setter Property="Padding"                Value="8,0"/>
+            <Setter Property="Foreground"             Value="#111827"/>
+            <Setter Property="CaretBrush"             Value="#15803D"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="DatePickerTextBox">
                         <Grid>
                             <ScrollViewer x:Name="PART_ContentHost"
-                                          Background="Transparent"
-                                          BorderThickness="0"
+                                          Background="Transparent" BorderThickness="0"
                                           VerticalAlignment="Center"
                                           Margin="{TemplateBinding Padding}"/>
-                            <!-- Watermark -->
                             <ContentControl x:Name="PART_Watermark"
                                             Content="{TemplateBinding Tag}"
-                                            Foreground="#4B6358"
-                                            Focusable="False"
+                                            Foreground="#9CA3AF" Focusable="False"
                                             IsHitTestVisible="False"
                                             Margin="{TemplateBinding Padding}"
                                             VerticalAlignment="Center"
@@ -107,8 +47,8 @@
             </Setter>
         </Style>
 
-        <!-- ── Styled DatePicker (dark bg, green focus, no inner rectangle) ── -->
-        <Style x:Key="DarkDatePicker" TargetType="DatePicker">
+        <!-- ── Styled DatePicker ── -->
+        <Style x:Key="FilterDatePicker" TargetType="DatePicker">
             <Setter Property="Background"      Value="#F7FCFA"/>
             <Setter Property="Foreground"      Value="#111827"/>
             <Setter Property="BorderBrush"     Value="#A5D6BE"/>
@@ -116,7 +56,6 @@
             <Setter Property="Padding"         Value="0"/>
             <Setter Property="Height"          Value="36"/>
             <Setter Property="FontSize"        Value="13"/>
-            <Setter Property="FontFamily"      Value="Segoe UI"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="DatePicker">
@@ -124,40 +63,25 @@
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="6">
+                                CornerRadius="8">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="32"/>
                                 </Grid.ColumnDefinitions>
-
-                                <!-- Inner text input — styled to have NO border/rectangle -->
-                                <DatePickerTextBox x:Name="PART_TextBox"
-                                                   Grid.Column="0"
+                                <DatePickerTextBox x:Name="PART_TextBox" Grid.Column="0"
                                                    Style="{StaticResource CleanDatePickerTextBox}"
-                                                   Tag="Select a date"
+                                                   Tag="Pick a date"
                                                    Foreground="{TemplateBinding Foreground}"/>
-
-                                <!-- Calendar icon -->
-                                <Button x:Name="PART_Button"
-                                        Grid.Column="1"
-                                        Background="Transparent"
-                                        BorderThickness="0"
-                                        Cursor="Hand"
-                                        Focusable="False"
-                                        VerticalAlignment="Center"
-                                        HorizontalAlignment="Center">
-                                    <TextBlock Text="&#xE787;"
-                                               FontFamily="Segoe MDL2 Assets"
-                                               FontSize="13"
-                                               Foreground="#15803D"/>
+                                <Button x:Name="PART_Button" Grid.Column="1"
+                                        Background="Transparent" BorderThickness="0"
+                                        Cursor="Hand" Focusable="False"
+                                        VerticalAlignment="Center" HorizontalAlignment="Center">
+                                    <TextBlock Text="&#xE787;" FontFamily="Segoe MDL2 Assets"
+                                               FontSize="12" Foreground="#15803D"/>
                                 </Button>
-
-                                <!-- Calendar popup -->
-                                <Popup x:Name="PART_Popup"
-                                       Grid.Column="0"
-                                       AllowsTransparency="True"
-                                       Placement="Bottom"
+                                <Popup x:Name="PART_Popup" Grid.Column="0"
+                                       AllowsTransparency="True" Placement="Bottom"
                                        PlacementTarget="{Binding RelativeSource={RelativeSource TemplatedParent}}"
                                        StaysOpen="False"/>
                             </Grid>
@@ -173,36 +97,35 @@
             </Setter>
         </Style>
 
-        <!-- ── Styled TextBox for filter inputs ── -->
-        <Style x:Key="FilterTextBox" TargetType="TextBox">
-            <Setter Property="Background"       Value="#F7FCFA"/>
-            <Setter Property="Foreground"       Value="#111827"/>
-            <Setter Property="BorderBrush"      Value="#A5D6BE"/>
-            <Setter Property="BorderThickness"  Value="1"/>
-            <Setter Property="Padding"          Value="10,0"/>
-            <Setter Property="Height"           Value="36"/>
-            <Setter Property="FontSize"         Value="13"/>
-            <Setter Property="FontFamily"       Value="Segoe UI"/>
-            <Setter Property="CaretBrush"       Value="#15803D"/>
-            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <!-- ── Tab item style ── -->
+        <Style x:Key="NavTab" TargetType="TabItem">
+            <Setter Property="Foreground"      Value="#6B7280"/>
+            <Setter Property="Background"      Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding"         Value="20,12"/>
+            <Setter Property="FontSize"        Value="14"/>
+            <Setter Property="Cursor"          Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
-                    <ControlTemplate TargetType="TextBox">
-                        <Border x:Name="Bd"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="6"
+                    <ControlTemplate TargetType="TabItem">
+                        <Border x:Name="TabBorder" Background="Transparent"
+                                BorderBrush="Transparent"
+                                BorderThickness="0,0,0,2"
                                 Padding="{TemplateBinding Padding}">
-                            <ScrollViewer x:Name="PART_ContentHost"
-                                          VerticalAlignment="Center"
-                                          HorizontalScrollBarVisibility="Hidden"
-                                          VerticalScrollBarVisibility="Hidden"/>
+                            <TextBlock x:Name="TabText"
+                                       Text="{TemplateBinding Header}"
+                                       Foreground="{TemplateBinding Foreground}"
+                                       FontSize="{TemplateBinding FontSize}"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
-                            <Trigger Property="IsFocused" Value="True">
-                                <Setter TargetName="Bd" Property="BorderBrush"     Value="#15803D"/>
-                                <Setter TargetName="Bd" Property="BorderThickness" Value="1.5"/>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="TabBorder" Property="BorderBrush" Value="#15803D"/>
+                                <Setter TargetName="TabText"   Property="Foreground"  Value="#15803D"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="TabText" Property="Foreground" Value="#111827"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -210,230 +133,1327 @@
             </Setter>
         </Style>
 
+        <!-- ── DataGrid shared styles ── -->
+        <Style x:Key="GridColHeader" TargetType="DataGridColumnHeader">
+            <Setter Property="Background"      Value="#EBF7F1"/>
+            <Setter Property="Foreground"      Value="#4B6358"/>
+            <Setter Property="FontSize"        Value="11"/>
+            <Setter Property="FontWeight"      Value="SemiBold"/>
+            <Setter Property="Padding"         Value="14,0"/>
+            <Setter Property="BorderBrush"     Value="#A5D6BE"/>
+            <Setter Property="BorderThickness" Value="0,0,0,1"/>
+            <Setter Property="Height"          Value="44"/>
+            <Setter Property="SeparatorBrush"  Value="Transparent"/>
+        </Style>
+
+        <Style x:Key="GridRow" TargetType="DataGridRow">
+            <Setter Property="Background"      Value="Transparent"/>
+            <Setter Property="Foreground"      Value="#374151"/>
+            <Setter Property="BorderBrush"     Value="#EBF7F1"/>
+            <Setter Property="BorderThickness" Value="0,0,0,1"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#C9E8D8"/>
+                </Trigger>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="#A5D6BE"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="GridCell" TargetType="DataGridCell">
+            <Setter Property="BorderThickness"          Value="0"/>
+            <Setter Property="Padding"                  Value="0"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="FocusVisualStyle"         Value="{x:Null}"/>
+            <Style.Triggers>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="Transparent"/>
+                    <Setter Property="Foreground" Value="#111827"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Leave statuses for the edit combo -->
+        <x:Array x:Key="EditableStatuses" Type="{x:Type models:LeaveStatus}">
+            <models:LeaveStatus>Pending</models:LeaveStatus>
+            <models:LeaveStatus>Approved</models:LeaveStatus>
+            <models:LeaveStatus>Rejected</models:LeaveStatus>
+            <models:LeaveStatus>Cancelled</models:LeaveStatus>
+        </x:Array>
+
+        <Style x:Key="CellCombo" TargetType="ComboBox">
+            <Setter Property="IsEditable" Value="False"/>
+            <Setter Property="IsReadOnly" Value="True"/>
+        </Style>
+        <Style x:Key="CellComboEditing" TargetType="ComboBox" BasedOn="{StaticResource CellCombo}">
+            <Setter Property="SelectedItem"
+                    Value="{Binding Status, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+        </Style>
+
     </UserControl.Resources>
 
+    <!-- ═══════════════════════════════════════════════════ -->
+    <!-- Outer grid: page content + dialog overlay stacked -->
+    <Grid>
+
+    <!-- ── Page content ── -->
     <Grid Margin="28,24,28,24">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>  <!-- Header -->
+            <RowDefinition Height="Auto"/>  <!-- KPI cards -->
+            <RowDefinition Height="*"/>     <!-- Tab workspace -->
         </Grid.RowDefinitions>
 
-        <!-- ── Page Header ── -->
-        <Grid Grid.Row="0">
+        <!-- ═══ PAGE HEADER ═══ -->
+        <Grid Grid.Row="0" Margin="0,0,0,20">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
-            <Border BorderBrush="#D1FAE5" BorderThickness="0,0,0,1" Margin="0,0,0,20" Padding="0,0,0,14">
-                <TextBlock Text="Attendance &amp; Leave"
-                           FontSize="26" FontWeight="Bold" Foreground="#15803D"
-                           VerticalAlignment="Center"/>
+
+            <Border BorderBrush="#D1FAE5" BorderThickness="0,0,0,1" Padding="0,0,0,14">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Width="40" Height="40" CornerRadius="10"
+                            Background="#15803D" Margin="0,0,14,0">
+                        <TextBlock Text="&#xE787;" FontFamily="Segoe MDL2 Assets"
+                                   FontSize="18" Foreground="White"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Attendance &amp; Leave Management"
+                                       FontSize="24" FontWeight="Bold" Foreground="#111827"/>
+                            <Border CornerRadius="20" Background="#D1FAE5"
+                                    BorderBrush="#A5D6BE" BorderThickness="1"
+                                    Padding="10,3" Margin="12,0,0,0" VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Width="6" Height="6" Fill="#15803D"
+                                             VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                    <TextBlock Text="Admin Portal"
+                                               FontSize="11" FontWeight="SemiBold" Foreground="#15803D"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                        <TextBlock Text="Workforce Timekeeping, Leave Approvals &amp; Shift Schedules"
+                                   FontSize="12" Foreground="#6B7280" Margin="0,3,0,0"/>
+                    </StackPanel>
+                </StackPanel>
             </Border>
-            <Button Grid.Column="1"
-                    Content="Work Schedules"
-                    Style="{StaticResource PrimaryButton}"
-                    Margin="0,0,0,20"
-                    Click="OpenWorkSchedules_Click"
-                    VerticalAlignment="Bottom"
-                    Tag="AdminOnly"/>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal"
+                        VerticalAlignment="Bottom" Margin="0,0,0,14">
+                <Button Content="Work Schedules"
+                        Style="{StaticResource SecondaryButton}"
+                        Padding="14,0" Height="38"
+                        Margin="0,0,8,0"
+                        Click="OpenWorkSchedules_Click"
+                        Tag="AdminOnly"/>
+                <Button Content="+ Log Attendance"
+                        Style="{StaticResource PrimaryButton}"
+                        Padding="14,0" Height="38"
+                        Margin="0,0,8,0"
+                        Click="NewAttendanceCreate_Click"/>
+                <Button Content="+ New Leave Request"
+                        Style="{StaticResource PrimaryButton}"
+                        Padding="14,0" Height="38"
+                        Click="NewLeaveCreate_Click"/>
+            </StackPanel>
         </Grid>
 
-        <!-- ── Tab control ── -->
-        <TabControl Grid.Row="1"
-                    Background="Transparent"
-                    BorderBrush="#D1FAE5"
-                    BorderThickness="0,1,0,0"
-                    Padding="0,8,0,0">
+        <!-- ═══ 4 KPI CARDS ═══ -->
+        <Grid Grid.Row="1" Margin="0,0,0,20">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
 
-            <!-- ══ ATTENDANCE TAB ══ -->
-            <TabItem Header="Attendance" Style="{StaticResource DarkTabItem}">
-                <Grid Background="Transparent" Margin="0,14,0,0">
+            <!-- KPI 1: Attendance Records -->
+            <Border Grid.Column="0" Background="White" CornerRadius="12"
+                    BorderBrush="#E5E7EB" BorderThickness="1" Padding="20,16">
+                <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
-
-                    <!-- Filter bar -->
-                    <Grid Grid.Row="0" Margin="0,0,0,12">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
-                            <TextBlock Text="Date:"
-                                       Foreground="#4B6358"
-                                       VerticalAlignment="Center"
-                                       Margin="0,0,8,0"/>
-                            <DatePicker SelectedDate="{Binding FilterDate, Mode=TwoWay}"
-                                        Width="160"
-                                        Style="{StaticResource DarkDatePicker}"
-                                        Margin="0,0,20,0"/>
-
-                            <TextBlock Text="Employee ID:"
-                                       Foreground="#4B6358"
-                                       VerticalAlignment="Center"
-                                       Margin="0,0,8,0"/>
-                            <TextBox Text="{Binding FilterEmployeeId, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                     Width="130"
-                                     Style="{StaticResource FilterTextBox}"
-                                     Margin="0,0,0,0"/>
-                        </StackPanel>
-
-                        <Button Grid.Column="1"
-                                Content="Filter"
-                                Command="{Binding FilterCommand}"
-                                Style="{StaticResource PrimaryButton}"/>
+                    <Grid Grid.Row="0">
+                        <TextBlock Text="ATTENDANCE RECORDS" FontSize="10" FontWeight="SemiBold"
+                                   Foreground="#6B7280" VerticalAlignment="Center"/>
+                        <Border HorizontalAlignment="Right" Width="32" Height="32"
+                                CornerRadius="8" Background="#D1FAE5">
+                            <TextBlock Text="&#xE77B;" FontFamily="Segoe MDL2 Assets"
+                                       FontSize="14" Foreground="#15803D"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
                     </Grid>
+                    <StackPanel Grid.Row="1" Orientation="Horizontal"
+                                VerticalAlignment="Center" Margin="0,10,0,0">
+                        <TextBlock Text="{Binding Attendances.Count}"
+                                   FontSize="28" FontWeight="Bold"
+                                   Foreground="#111827" Margin="0,0,10,0"/>
+                        <Border CornerRadius="6" Background="#D1FAE5"
+                                Padding="8,3" VerticalAlignment="Center">
+                            <TextBlock Text="Loaded" FontSize="10"
+                                       FontWeight="SemiBold" Foreground="#15803D"/>
+                        </Border>
+                    </StackPanel>
+                    <TextBlock Grid.Row="2" Text="Current filter result"
+                               FontSize="11" Foreground="#9CA3AF" Margin="0,4,0,0"/>
+                </Grid>
+            </Border>
 
-                    <!-- Attendance grid -->
-                    <Border Grid.Row="1" Background="#F7FCFA" CornerRadius="10" Padding="0">
-                        <DataGrid ItemsSource="{Binding Attendances}"
-                                  SelectedItem="{Binding SelectedAttendance, Mode=TwoWay}"
-                                  AutoGenerateColumns="False"
-                                  CanUserAddRows="False"
-                                  IsReadOnly="False"
-                                  BorderThickness="0"
-                                  Background="#F7FCFA"
-                                  GridLinesVisibility="None"
-                                  RowHeight="48"
-                                  ColumnHeaderHeight="44">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="ID"          Binding="{Binding Id}"                                              IsReadOnly="True" Width="*"/>
-                                <DataGridTextColumn Header="Employee ID" Binding="{Binding EmployeeId, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"    Width="*"/>
-                                <DataGridTextColumn Header="Date"        Binding="{Binding Date, StringFormat=\{0:yyyy-MM-dd\}}"                              Width="*"/>
-                                <DataGridTextColumn Header="Time In"     Binding="{Binding DateTimeIn,  StringFormat=\{0:hh:mm tt\}, TargetNullValue='—'}"  IsReadOnly="True" Width="*"/>
-                                <DataGridTextColumn Header="Time Out"    Binding="{Binding DateTimeOut, StringFormat=\{0:hh:mm tt\}, TargetNullValue='—'}" IsReadOnly="True" Width="*"/>
-                                <DataGridTextColumn Header="Status"      Binding="{Binding Status, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"         Width="*"/>
-                            </DataGrid.Columns>
-                        </DataGrid>
-                    </Border>
+            <!-- KPI 2: Leave Requests -->
+            <Border Grid.Column="2" Background="White" CornerRadius="12"
+                    BorderBrush="#E5E7EB" BorderThickness="1" Padding="20,16">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Grid Grid.Row="0">
+                        <TextBlock Text="LEAVE REQUESTS" FontSize="10" FontWeight="SemiBold"
+                                   Foreground="#6B7280" VerticalAlignment="Center"/>
+                        <Border HorizontalAlignment="Right" Width="32" Height="32"
+                                CornerRadius="8" Background="#FEF3C7">
+                            <TextBlock Text="&#xE823;" FontFamily="Segoe MDL2 Assets"
+                                       FontSize="14" Foreground="#D97706"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </Grid>
+                    <StackPanel Grid.Row="1" Orientation="Horizontal"
+                                VerticalAlignment="Center" Margin="0,10,0,0">
+                        <TextBlock Text="{Binding LeaveRequests.Count}"
+                                   FontSize="28" FontWeight="Bold"
+                                   Foreground="#111827" Margin="0,0,10,0"/>
+                        <Border CornerRadius="6" Background="#F3F4F6"
+                                Padding="8,3" VerticalAlignment="Center">
+                            <TextBlock Text="Total" FontSize="10"
+                                       FontWeight="SemiBold" Foreground="#6B7280"/>
+                        </Border>
+                    </StackPanel>
+                    <TextBlock Grid.Row="2" Text="Current filter result"
+                               FontSize="11" Foreground="#9CA3AF" Margin="0,4,0,0"/>
+                </Grid>
+            </Border>
 
-                    <!-- CRUD buttons -->
-                    <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-                        <Button Content="Add"    Command="{Binding AddCommand}"    Style="{StaticResource PrimaryButton}"   Margin="0,0,8,0"/>
-                        <Button Content="Update" Command="{Binding UpdateCommand}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"/>
-                        <Button Content="Delete" Command="{Binding DeleteCommand}" Style="{StaticResource DangerButton}"/>
+            <!-- KPI 3: Pending Approvals -->
+            <Border Grid.Column="4" Background="White" CornerRadius="12"
+                    BorderBrush="#E5E7EB" BorderThickness="1" Padding="20,16">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Grid Grid.Row="0">
+                        <TextBlock Text="PENDING APPROVALS" FontSize="10" FontWeight="SemiBold"
+                                   Foreground="#6B7280" VerticalAlignment="Center"/>
+                        <Border HorizontalAlignment="Right" Width="32" Height="32"
+                                CornerRadius="8" Background="#FEE2E2">
+                            <TextBlock Text="&#xE916;" FontFamily="Segoe MDL2 Assets"
+                                       FontSize="14" Foreground="#DC2626"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </Grid>
+                    <StackPanel Grid.Row="1" Orientation="Horizontal"
+                                VerticalAlignment="Center" Margin="0,10,0,0">
+                        <TextBlock Text="{Binding PendingLeaveCount}"
+                                   FontSize="28" FontWeight="Bold"
+                                   Foreground="#DC2626" Margin="0,0,10,0"/>
+                        <Border CornerRadius="20" Background="#FEF3C7"
+                                BorderBrush="#FCD34D" BorderThickness="1"
+                                Padding="8,3" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Width="5" Height="5" Fill="#F59E0B"
+                                         VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                <TextBlock Text="Needs Review" FontSize="10"
+                                           FontWeight="SemiBold" Foreground="#92400E"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                    <TextBlock Grid.Row="2" Text="Awaiting admin decision"
+                               FontSize="11" Foreground="#9CA3AF" Margin="0,4,0,0"/>
+                </Grid>
+            </Border>
+
+            <!-- KPI 4: Approved Leaves (highlighted green) -->
+            <Border Grid.Column="6" CornerRadius="12"
+                    BorderBrush="#15803D" BorderThickness="1" Padding="20,16">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Color="#166534" Offset="0"/>
+                        <GradientStop Color="#15803D" Offset="1"/>
+                    </LinearGradientBrush>
+                </Border.Background>
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Grid Grid.Row="0">
+                        <TextBlock Text="APPROVED LEAVES" FontSize="10" FontWeight="SemiBold"
+                                   Foreground="#A7F3D0" VerticalAlignment="Center"/>
+                        <Border HorizontalAlignment="Right" Width="32" Height="32"
+                                CornerRadius="8" Background="#0D5C2C">
+                            <TextBlock Text="&#xE73E;" FontFamily="Segoe MDL2 Assets"
+                                       FontSize="14" Foreground="#A7F3D0"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </Grid>
+                    <StackPanel Grid.Row="1" Orientation="Horizontal"
+                                VerticalAlignment="Center" Margin="0,10,0,0">
+                        <TextBlock Text="{Binding ApprovedLeaveCount}"
+                                   FontSize="28" FontWeight="Bold"
+                                   Foreground="White" Margin="0,0,10,0"/>
+                        <Border CornerRadius="6" Background="#0D5C2C"
+                                Padding="8,3" VerticalAlignment="Center">
+                            <TextBlock Text="Cleared" FontSize="10"
+                                       FontWeight="SemiBold" Foreground="#A7F3D0"/>
+                        </Border>
+                    </StackPanel>
+                    <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,4,0,0">
+                        <TextBlock Text="&#xE73E;" FontFamily="Segoe MDL2 Assets"
+                                   FontSize="11" Foreground="#A7F3D0"
+                                   VerticalAlignment="Center" Margin="0,0,5,0"/>
+                        <TextBlock Text="Synced with payroll cut-off"
+                                   FontSize="11" Foreground="#A7F3D0"/>
                     </StackPanel>
                 </Grid>
-            </TabItem>
+            </Border>
+        </Grid>
 
-            <!-- ══ LEAVE REQUESTS TAB ══ -->
-            <TabItem Header="Leave Requests" Style="{StaticResource DarkTabItem}">
-                <Grid Background="Transparent" Margin="0,14,0,0">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                        <RowDefinition Height="Auto"/>
-                    </Grid.RowDefinitions>
+        <!-- ═══ MAIN WORKSPACE CARD ═══ -->
+        <Border Grid.Row="2" Background="White" CornerRadius="14"
+                BorderBrush="#E5E7EB" BorderThickness="1">
+            <TabControl Background="Transparent" BorderThickness="0" Padding="0">
 
-                    <!-- Filter bar -->
-                    <Grid Grid.Row="0" Margin="0,0,0,12">
+                <!-- ══════════════════════════════════
+                     TAB 1: ATTENDANCE LOGS
+                ══════════════════════════════════ -->
+                <TabItem Header="Attendance Logs" Style="{StaticResource NavTab}">
+                    <Grid Background="Transparent">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>  <!-- Filter bar -->
+                            <RowDefinition Height="*"/>     <!-- DataGrid -->
+                        </Grid.RowDefinitions>
+
+                        <!-- Filter bar -->
+                        <Border Grid.Row="0" Background="#F9FAFB"
+                                BorderBrush="#E5E7EB" BorderThickness="0,1,0,1"
+                                Padding="20,12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="12"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="12"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="12"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+
+                                <!-- Employee ID search -->
+                                <Border Grid.Column="0" Background="#F7FCFA" CornerRadius="8"
+                                        BorderBrush="#A5D6BE" BorderThickness="1" Height="36">
+                                    <Grid>
+                                        <TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets"
+                                                   FontSize="12" Foreground="#9CA3AF"
+                                                   VerticalAlignment="Center" Margin="12,0,0,0"/>
+                                        <TextBox Text="{Binding FilterEmployeeId, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                 Background="Transparent" BorderThickness="0"
+                                                 Foreground="#111827" FontSize="13"
+                                                 VerticalContentAlignment="Center"
+                                                 Padding="34,0,10,0" CaretBrush="#15803D"/>
+                                        <TextBlock Text="Search by Employee ID…"
+                                                   Foreground="#9CA3AF" FontSize="12"
+                                                   Margin="34,0,0,0" VerticalAlignment="Center"
+                                                   IsHitTestVisible="False">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding FilterEmployeeId}" Value="">
+                                                            <Setter Property="Visibility" Value="Visible"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding FilterEmployeeId}" Value="{x:Null}">
+                                                            <Setter Property="Visibility" Value="Visible"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </Grid>
+                                </Border>
+
+                                <!-- Date filter -->
+                                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="Date:" Foreground="#6B7280" FontSize="12"
+                                               FontWeight="SemiBold" VerticalAlignment="Center"
+                                               Margin="0,0,8,0"/>
+                                    <DatePicker SelectedDate="{Binding FilterDate, Mode=TwoWay}"
+                                                Width="160" Style="{StaticResource FilterDatePicker}"/>
+                                </StackPanel>
+
+                                <!-- Reset -->
+                                <Button Grid.Column="4"
+                                        Content="Reset"
+                                        Height="36" Padding="14,0" FontSize="12"
+                                        Style="{StaticResource SecondaryButton}"
+                                        Command="{Binding FilterCommand}"/>
+
+                                <!-- Apply Filter -->
+                                <Button Grid.Column="6"
+                                        Content="Apply Filter"
+                                        Height="36" Padding="16,0"
+                                        Style="{StaticResource PrimaryButton}"
+                                        Command="{Binding FilterCommand}"/>
+                            </Grid>
+                        </Border>
+
+                        <!-- Attendance DataGrid -->
+                        <Border Grid.Row="1" Background="#F7FCFA" Padding="0">
+                            <DataGrid ItemsSource="{Binding Attendances}"
+                                      SelectedItem="{Binding SelectedAttendance, Mode=TwoWay}"
+                                      AutoGenerateColumns="False"
+                                      CanUserAddRows="False"
+                                      IsReadOnly="True"
+                                      BorderThickness="0"
+                                      Background="Transparent"
+                                      AlternatingRowBackground="#F0FAF5"
+                                      GridLinesVisibility="Horizontal"
+                                      HorizontalGridLinesBrush="#EBF7F1"
+                                      RowHeight="52" ColumnHeaderHeight="44"
+                                      SelectionMode="Single" SelectionUnit="FullRow"
+                                      HeadersVisibility="Column"
+                                      ColumnHeaderStyle="{StaticResource GridColHeader}"
+                                      RowStyle="{StaticResource GridRow}"
+                                      CellStyle="{StaticResource GridCell}">
+                                <DataGrid.Columns>
+
+                                    <DataGridTextColumn Header="ID"
+                                                        Binding="{Binding Id}" IsReadOnly="True"
+                                                        Width="60"/>
+
+                                    <!-- Employee -->
+                                    <DataGridTemplateColumn Header="EMPLOYEE" Width="2*"
+                                                            SortMemberPath="EmployeeName">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal"
+                                                            VerticalAlignment="Center" Margin="14,0">
+                                                    <Border Width="34" Height="34" CornerRadius="17"
+                                                            Background="#D1FAE5" Margin="0,0,10,0">
+                                                        <TextBlock Text="&#xE77B;"
+                                                                   FontFamily="Segoe MDL2 Assets"
+                                                                   FontSize="14" Foreground="#15803D"
+                                                                   HorizontalAlignment="Center"
+                                                                   VerticalAlignment="Center"/>
+                                                    </Border>
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding EmployeeName, TargetNullValue='Unknown'}"
+                                                                   Foreground="#111827" FontSize="13"
+                                                                   FontWeight="Medium"/>
+                                                        <TextBlock Text="{Binding EmployeeDisplay}"
+                                                                   Foreground="#9CA3AF" FontSize="11"
+                                                                   Margin="0,1,0,0"/>
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <!-- Date -->
+                                    <DataGridTemplateColumn Header="DATE" Width="130" IsReadOnly="True"
+                                                            SortMemberPath="Date">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Date, StringFormat=\{0:MMM dd yyyy\}}"
+                                                           Foreground="#374151" FontSize="13"
+                                                           VerticalAlignment="Center" Margin="14,0"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <!-- Time In -->
+                                    <DataGridTemplateColumn Header="TIME IN" Width="110">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding DateTimeIn, StringFormat=\{0:hh:mm tt\}, TargetNullValue='—'}"
+                                                           Foreground="#374151" FontSize="13"
+                                                           VerticalAlignment="Center" Margin="14,0"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <!-- Time Out -->
+                                    <DataGridTemplateColumn Header="TIME OUT" Width="110">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding DateTimeOut, StringFormat=\{0:hh:mm tt\}, TargetNullValue='—'}"
+                                                           Foreground="#374151" FontSize="13"
+                                                           VerticalAlignment="Center" Margin="14,0"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <!-- Hours Worked -->
+                                    <DataGridTemplateColumn Header="HOURS" Width="90">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Foreground="#15803D" FontSize="13"
+                                                           FontWeight="SemiBold"
+                                                           VerticalAlignment="Center"
+                                                           HorizontalAlignment="Right"
+                                                           Margin="0,0,14,0">
+                                                    <TextBlock.Text>
+                                                        <MultiBinding StringFormat="{}{0:N2} h">
+                                                            <Binding Path="HoursWorked"/>
+                                                        </MultiBinding>
+                                                    </TextBlock.Text>
+                                                </TextBlock>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <!-- Status badge -->
+                                    <DataGridTemplateColumn Header="STATUS" Width="120">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Border CornerRadius="20" Padding="12,4"
+                                                        HorizontalAlignment="Center" Margin="8,0">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Setter Property="Background" Value="#D1FAE5"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Status}" Value="Late">
+                                                                    <Setter Property="Background" Value="#FEF3C7"/>
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding Status}" Value="Half Day">
+                                                                    <Setter Property="Background" Value="#EFF6FF"/>
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding Status}" Value="Absent">
+                                                                    <Setter Property="Background" Value="#FEE2E2"/>
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding Status}" Value="No Record">
+                                                                    <Setter Property="Background" Value="#F3F4F6"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                    <TextBlock Text="{Binding Status, TargetNullValue='—'}"
+                                                               FontSize="11" FontWeight="SemiBold">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Foreground" Value="#15803D"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding Status}" Value="Late">
+                                                                        <Setter Property="Foreground" Value="#D97706"/>
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding Status}" Value="Half Day">
+                                                                        <Setter Property="Foreground" Value="#2563EB"/>
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding Status}" Value="Absent">
+                                                                        <Setter Property="Foreground" Value="#DC2626"/>
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding Status}" Value="No Record">
+                                                                        <Setter Property="Foreground" Value="#6B7280"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </Border>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <!-- Actions -->
+                                    <DataGridTemplateColumn Header="ACTIONS" Width="Auto" MinWidth="150">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal"
+                                                            HorizontalAlignment="Center"
+                                                            VerticalAlignment="Center">
+                                                    <Button Content="Edit"
+                                                            Style="{StaticResource SecondaryButton}"
+                                                            Padding="10,5" FontSize="11"
+                                                            Margin="0,0,6,0"
+                                                            Click="EditAttendance_Click"/>
+                                                    <Button Content="Delete"
+                                                            Style="{StaticResource DangerButton}"
+                                                            Padding="10,5" FontSize="11"
+                                                            Click="DeleteAttendance_Click"/>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Border>
+                    </Grid>
+                </TabItem>
+
+                <!-- ══════════════════════════════════
+                     TAB 2: LEAVE REQUESTS
+                ══════════════════════════════════ -->
+                <TabItem Header="Leave Requests" Style="{StaticResource NavTab}">
+                    <Grid Background="Transparent">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>  <!-- Filter bar -->
+                            <RowDefinition Height="*"/>     <!-- DataGrid -->
+                        </Grid.RowDefinitions>
+
+                        <!-- Filter bar -->
+                        <Border Grid.Row="0" Background="#F9FAFB"
+                                BorderBrush="#E5E7EB" BorderThickness="0,1,0,1"
+                                Padding="20,12">
+                            <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+
+                                <!-- Employee ID search -->
+                                <Border Background="#F7FCFA" CornerRadius="8"
+                                        BorderBrush="#A5D6BE" BorderThickness="1"
+                                        Height="36" Width="190" Margin="0,4,10,4">
+                                    <Grid>
+                                        <TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets"
+                                                   FontSize="12" Foreground="#9CA3AF"
+                                                   VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                        <TextBox Text="{Binding LeaveFilterEmployeeId, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                 Background="Transparent" BorderThickness="0"
+                                                 Foreground="#111827" FontSize="13"
+                                                 VerticalContentAlignment="Center"
+                                                 Padding="30,0,8,0" CaretBrush="#15803D"/>
+                                        <TextBlock Text="Employee ID…"
+                                                   Foreground="#9CA3AF" FontSize="12"
+                                                   Margin="30,0,0,0" VerticalAlignment="Center"
+                                                   IsHitTestVisible="False">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding LeaveFilterEmployeeId}" Value="">
+                                                            <Setter Property="Visibility" Value="Visible"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding LeaveFilterEmployeeId}" Value="{x:Null}">
+                                                            <Setter Property="Visibility" Value="Visible"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </Grid>
+                                </Border>
+
+                                <!-- From date -->
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
+                                            Margin="0,4,10,4">
+                                    <TextBlock Text="From:" Foreground="#6B7280" FontSize="12"
+                                               FontWeight="SemiBold" VerticalAlignment="Center"
+                                               Margin="0,0,6,0"/>
+                                    <DatePicker SelectedDate="{Binding LeaveFrom, Mode=TwoWay}"
+                                                Width="150" Style="{StaticResource FilterDatePicker}"/>
+                                </StackPanel>
+
+                                <!-- To date -->
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
+                                            Margin="0,4,10,4">
+                                    <TextBlock Text="To:" Foreground="#6B7280" FontSize="12"
+                                               FontWeight="SemiBold" VerticalAlignment="Center"
+                                               Margin="0,0,6,0"/>
+                                    <DatePicker SelectedDate="{Binding LeaveTo, Mode=TwoWay}"
+                                                Width="150" Style="{StaticResource FilterDatePicker}"/>
+                                </StackPanel>
+
+                                <!-- Status filter -->
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
+                                            Margin="0,4,10,4">
+                                    <TextBlock Text="Status:" Foreground="#6B7280" FontSize="12"
+                                               FontWeight="SemiBold" VerticalAlignment="Center"
+                                               Margin="0,0,6,0"/>
+                                    <ComboBox ItemsSource="{Binding LeaveStatuses}"
+                                              SelectedItem="{Binding LeaveFilterStatus, Mode=TwoWay}"
+                                              Width="130" Height="36"/>
+                                </StackPanel>
+
+                                <!-- Buttons -->
+                                <Button Content="Apply Filter"
+                                        Style="{StaticResource PrimaryButton}"
+                                        Padding="14,0" Height="36"
+                                        Margin="0,4,8,4"
+                                        Command="{Binding LeaveFilterCommand}"/>
+                                <Button Content="Reset"
+                                        Style="{StaticResource SecondaryButton}"
+                                        Padding="14,0" Height="36"
+                                        Margin="0,4,0,4"
+                                        Command="{Binding LeaveFilterCommand}"/>
+                            </WrapPanel>
+                        </Border>
+
+                        <!-- Leave DataGrid -->
+                        <Border Grid.Row="1" Background="#F7FCFA" Padding="0">
+                            <DataGrid x:Name="LeaveGrid"
+                                      ItemsSource="{Binding LeaveRequests}"
+                                      SelectedItem="{Binding SelectedLeave, Mode=TwoWay}"
+                                      AutoGenerateColumns="False"
+                                      CanUserAddRows="False"
+                                      IsReadOnly="False"
+                                      SelectionUnit="FullRow"
+                                      BorderThickness="0"
+                                      Background="Transparent"
+                                      AlternatingRowBackground="#F0FAF5"
+                                      GridLinesVisibility="Horizontal"
+                                      HorizontalGridLinesBrush="#EBF7F1"
+                                      RowHeight="52" ColumnHeaderHeight="44"
+                                      SelectionMode="Single"
+                                      HeadersVisibility="Column"
+                                      ColumnHeaderStyle="{StaticResource GridColHeader}"
+                                      RowStyle="{StaticResource GridRow}"
+                                      CellStyle="{StaticResource GridCell}"
+                                      SelectionChanged="LeaveGrid_SelectionChanged"
+                                      RowEditEnding="LeaveGrid_RowEditEnding"
+                                      CurrentCellChanged="LeaveGrid_CurrentCellChanged">
+                                <DataGrid.Columns>
+
+                                    <DataGridTextColumn Header="ID"
+                                                        Binding="{Binding Id}" IsReadOnly="True"
+                                                        Width="60"/>
+
+                                    <!-- Employee -->
+                                    <DataGridTemplateColumn Header="EMPLOYEE" Width="2*"
+                                                            SortMemberPath="EmployeeName"
+                                                            IsReadOnly="True">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal"
+                                                            VerticalAlignment="Center" Margin="14,0">
+                                                    <Border Width="34" Height="34" CornerRadius="17"
+                                                            Background="#D1FAE5" Margin="0,0,10,0">
+                                                        <TextBlock Text="&#xE77B;"
+                                                                   FontFamily="Segoe MDL2 Assets"
+                                                                   FontSize="14" Foreground="#15803D"
+                                                                   HorizontalAlignment="Center"
+                                                                   VerticalAlignment="Center"/>
+                                                    </Border>
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding EmployeeName, TargetNullValue='Unknown'}"
+                                                                   Foreground="#111827" FontSize="13"
+                                                                   FontWeight="Medium"/>
+                                                        <TextBlock Text="{Binding EmployeeDisplay}"
+                                                                   Foreground="#9CA3AF" FontSize="11"
+                                                                   Margin="0,1,0,0"/>
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <!-- Leave Type -->
+                                    <DataGridTemplateColumn Header="TYPE" Width="130"
+                                                            SortMemberPath="LeaveType">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Border CornerRadius="6" Padding="10,4"
+                                                        HorizontalAlignment="Left" Margin="14,0">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Setter Property="Background" Value="#EFF6FF"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding LeaveType}" Value="Emergency">
+                                                                    <Setter Property="Background" Value="#FEE2E2"/>
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding LeaveType}" Value="Sick">
+                                                                    <Setter Property="Background" Value="#FEF3C7"/>
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding LeaveType}" Value="Unpaid">
+                                                                    <Setter Property="Background" Value="#F3F4F6"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                    <TextBlock Text="{Binding LeaveType}"
+                                                               FontSize="11" FontWeight="SemiBold">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Foreground" Value="#2563EB"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding LeaveType}" Value="Emergency">
+                                                                        <Setter Property="Foreground" Value="#DC2626"/>
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding LeaveType}" Value="Sick">
+                                                                        <Setter Property="Foreground" Value="#D97706"/>
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding LeaveType}" Value="Unpaid">
+                                                                        <Setter Property="Foreground" Value="#6B7280"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </Border>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                        <DataGridTemplateColumn.CellEditingTemplate>
+                                            <DataTemplate>
+                                                <TextBox Text="{Binding LeaveType, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                         Padding="8,4" FontSize="12"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellEditingTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <!-- Reason -->
+                                    <DataGridTextColumn Header="REASON"
+                                                        Binding="{Binding Reason, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                        Width="2*"/>
+
+                                    <!-- Date range -->
+                                    <DataGridTemplateColumn Header="DATE RANGE" Width="200"
+                                                            IsReadOnly="True">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal"
+                                                            VerticalAlignment="Center" Margin="14,0">
+                                                    <TextBlock Text="{Binding DateFrom, StringFormat=\{0:MMM dd\}}"
+                                                               Foreground="#374151" FontSize="12"/>
+                                                    <TextBlock Text=" to "
+                                                               Foreground="#9CA3AF" FontSize="12"/>
+                                                    <TextBlock Text="{Binding DateTo, StringFormat=\{0:MMM dd yyyy\}}"
+                                                               Foreground="#374151" FontSize="12"/>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <!-- Half Day -->
+                                    <DataGridTemplateColumn Header="HALF DAY" Width="90"
+                                                            SortMemberPath="HalfDay">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Border CornerRadius="20" Padding="8,3"
+                                                        HorizontalAlignment="Center" Margin="0">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Setter Property="Background" Value="#F3F4F6"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding HalfDay}" Value="True">
+                                                                    <Setter Property="Background" Value="#EFF6FF"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                    <TextBlock FontSize="11" FontWeight="SemiBold">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Text"       Value="No"/>
+                                                                <Setter Property="Foreground" Value="#6B7280"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding HalfDay}" Value="True">
+                                                                        <Setter Property="Text"       Value="Yes"/>
+                                                                        <Setter Property="Foreground" Value="#2563EB"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </Border>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <!-- Status badge -->
+                                    <DataGridTemplateColumn Header="STATUS" Width="110"
+                                                            SortMemberPath="Status">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Border CornerRadius="20" Padding="10,4"
+                                                        HorizontalAlignment="Center" Margin="8,0">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Setter Property="Background" Value="#FEF3C7"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Status}" Value="Approved">
+                                                                    <Setter Property="Background" Value="#D1FAE5"/>
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding Status}" Value="Rejected">
+                                                                    <Setter Property="Background" Value="#FEE2E2"/>
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding Status}" Value="Cancelled">
+                                                                    <Setter Property="Background" Value="#F3F4F6"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                    <TextBlock Text="{Binding Status}"
+                                                               FontSize="11" FontWeight="SemiBold">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Foreground" Value="#D97706"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding Status}" Value="Approved">
+                                                                        <Setter Property="Foreground" Value="#15803D"/>
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding Status}" Value="Rejected">
+                                                                        <Setter Property="Foreground" Value="#DC2626"/>
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding Status}" Value="Cancelled">
+                                                                        <Setter Property="Foreground" Value="#6B7280"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </Border>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <!-- Admin Actions column:
+                                         Pending  → Approve + Reject buttons + edit/delete icons
+                                         Others   → Details button + edit/delete icons -->
+                                    <DataGridTemplateColumn Header="ADMIN ACTIONS" Width="Auto" MinWidth="210"
+                                                            IsReadOnly="True">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal"
+                                                            HorizontalAlignment="Center"
+                                                            VerticalAlignment="Center"
+                                                            Margin="4,0">
+
+                                                    <!-- Approve button — only for Pending -->
+                                                    <Button Padding="10,5" FontSize="11"
+                                                            Margin="0,0,4,0"
+                                                            Click="LeaveApprove_Click">
+                                                        <Button.Style>
+                                                            <Style TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+                                                                <Setter Property="Content"     Value="&#x2713; Approve"/>
+                                                                <Setter Property="Visibility"  Value="Collapsed"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding Status}" Value="Pending">
+                                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Button.Style>
+                                                    </Button>
+
+                                                    <!-- Reject button — only for Pending -->
+                                                    <Button Padding="10,5" FontSize="11"
+                                                            Margin="0,0,4,0"
+                                                            Click="LeaveReject_Click">
+                                                        <Button.Style>
+                                                            <Style TargetType="Button" BasedOn="{StaticResource DangerButton}">
+                                                                <Setter Property="Content"    Value="&#x2715; Reject"/>
+                                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding Status}" Value="Pending">
+                                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Button.Style>
+                                                    </Button>
+
+                                                    <!-- Details button — for non-Pending rows -->
+                                                    <Button Padding="10,5" FontSize="11"
+                                                            Margin="0,0,4,0"
+                                                            Click="LeaveDetails_Click">
+                                                        <Button.Style>
+                                                            <Style TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
+                                                                <Setter Property="Content"    Value="Details"/>
+                                                                <Setter Property="Visibility" Value="Visible"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding Status}" Value="Pending">
+                                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Button.Style>
+                                                    </Button>
+
+                                                    <!-- Edit icon -->
+                                                    <Button Width="28" Height="28"
+                                                            Background="Transparent"
+                                                            BorderThickness="0"
+                                                            Cursor="Hand"
+                                                            Margin="2,0"
+                                                            ToolTip="Edit"
+                                                            Click="LeaveEdit_Click">
+                                                        <TextBlock Text="&#xE70F;"
+                                                                   FontFamily="Segoe MDL2 Assets"
+                                                                   FontSize="12" Foreground="#6B7280"
+                                                                   HorizontalAlignment="Center"
+                                                                   VerticalAlignment="Center"/>
+                                                    </Button>
+
+                                                    <!-- Delete icon -->
+                                                    <Button Width="28" Height="28"
+                                                            Background="Transparent"
+                                                            BorderThickness="0"
+                                                            Cursor="Hand"
+                                                            Margin="2,0"
+                                                            ToolTip="Delete"
+                                                            Click="LeaveDelete_Click">
+                                                        <TextBlock Text="&#xE74D;"
+                                                                   FontFamily="Segoe MDL2 Assets"
+                                                                   FontSize="12" Foreground="#DC2626"
+                                                                   HorizontalAlignment="Center"
+                                                                   VerticalAlignment="Center"/>
+                                                    </Button>
+
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <!-- Hidden binding columns -->
+                                    <DataGridTextColumn Binding="{Binding EmployeeId}"     Visibility="Collapsed"/>
+                                    <DataGridTextColumn Binding="{Binding ApproverUserId}" Visibility="Collapsed"/>
+
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Border>
+                    </Grid>
+                </TabItem>
+
+            </TabControl>
+        </Border>
+
+    </Grid><!-- end page content Grid -->
+
+    <!-- ═══ NEW LEAVE REQUEST OVERLAY ═══ -->
+    <Grid x:Name="NewLeaveOverlay"
+          Visibility="Collapsed"
+          Background="#AA000000"
+          Panel.ZIndex="100">
+        <Border Background="White"
+                CornerRadius="16"
+                Width="520"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="30" Opacity="0.18" ShadowDepth="4" Direction="270"/>
+            </Border.Effect>
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>  <!-- Header -->
+                    <RowDefinition Height="Auto"/>  <!-- Form -->
+                </Grid.RowDefinitions>
+
+                <!-- Dialog header -->
+                <Border Grid.Row="0" Background="#F9FAFB"
+                        BorderBrush="#E5E7EB" BorderThickness="0,0,0,1"
+                        CornerRadius="16,16,0,0" Padding="24,18">
+                    <Grid>
+                        <StackPanel Orientation="Horizontal">
+                            <Border Width="34" Height="34" CornerRadius="8"
+                                    Background="#15803D" Margin="0,0,12,0">
+                                <TextBlock Text="&#xE823;" FontFamily="Segoe MDL2 Assets"
+                                           FontSize="16" Foreground="White"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="New Leave Request"
+                                           FontSize="17" FontWeight="Bold" Foreground="#111827"/>
+                                <TextBlock Text="File or update an employee leave application."
+                                           FontSize="11" Foreground="#6B7280" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </StackPanel>
+                        <Button HorizontalAlignment="Right"
+                                Width="28" Height="28"
+                                Content="X"
+                                FontSize="13"
+                                FontWeight="SemiBold"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                Foreground="#6B7280"
+                                Cursor="Hand"
+                                VerticalAlignment="Center"
+                                Click="NewLeaveCancel_Click"/>
+                    </Grid>
+                </Border>
+
+                <!-- Form body -->
+                <StackPanel Grid.Row="1" Margin="24,20,24,24" Orientation="Vertical">
+
+                    <!-- Employee -->
+                    <TextBlock Text="Employee *" FontSize="12" FontWeight="SemiBold"
+                               Foreground="#374151" Margin="0,0,0,6"/>
+                    <ComboBox x:Name="NewLeaveEmployeeCombo"
+                              Height="38" FontSize="13"
+                              Margin="0,0,0,16"/>
+
+                    <!-- Leave Type + Approval Status -->
+                    <Grid Margin="0,0,0,16">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
-
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
-                            <TextBlock Text="Employee ID:"
-                                       Foreground="#4B6358"
-                                       VerticalAlignment="Center"
-                                       Margin="0,0,8,0"/>
-                            <TextBox Text="{Binding LeaveFilterEmployeeId, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                     Width="120"
-                                     Style="{StaticResource FilterTextBox}"
-                                     Margin="0,0,20,0"/>
-
-                            <TextBlock Text="From:"
-                                       Foreground="#4B6358"
-                                       VerticalAlignment="Center"
-                                       Margin="0,0,8,0"/>
-                            <DatePicker SelectedDate="{Binding LeaveFrom, Mode=TwoWay}"
-                                        Width="160"
-                                        Style="{StaticResource DarkDatePicker}"
-                                        Margin="0,0,20,0"/>
-
-                            <TextBlock Text="To:"
-                                       Foreground="#4B6358"
-                                       VerticalAlignment="Center"
-                                       Margin="0,0,8,0"/>
-                            <DatePicker SelectedDate="{Binding LeaveTo, Mode=TwoWay}"
-                                        Width="160"
-                                        Style="{StaticResource DarkDatePicker}"
-                                        Margin="0,0,20,0"/>
-
-                            <TextBlock Text="Status:"
-                                       Foreground="#4B6358"
-                                       VerticalAlignment="Center"
-                                       Margin="0,0,8,0"/>
-                            <ComboBox SelectedValue="{Binding LeaveFilterStatus, Mode=TwoWay}"
-                                      SelectedValuePath="Tag"
-                                      Width="140"
-                                      Height="36"
-                                      Margin="0,0,0,0">
-                                <ComboBoxItem Content="Pending"  Tag="{x:Static models:LeaveStatus.Pending}"/>
-                                <ComboBoxItem Content="Approved" Tag="{x:Static models:LeaveStatus.Approved}"/>
-                                <ComboBoxItem Content="Rejected" Tag="{x:Static models:LeaveStatus.Rejected}"/>
-                            </ComboBox>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Leave Type *" FontSize="12" FontWeight="SemiBold"
+                                       Foreground="#374151" Margin="0,0,0,6"/>
+                            <ComboBox x:Name="NewLeaveTypeCombo"
+                                      Height="38" FontSize="13"/>
                         </StackPanel>
-
-                        <Button Grid.Column="1"
-                                Content="Filter"
-                                Command="{Binding LeaveFilterCommand}"
-                                Style="{StaticResource PrimaryButton}"/>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Approval Status" FontSize="12" FontWeight="SemiBold"
+                                       Foreground="#374151" Margin="0,0,0,6"/>
+                            <ComboBox x:Name="NewLeaveStatusCombo"
+                                      Height="38" FontSize="13"/>
+                        </StackPanel>
                     </Grid>
 
-                    <!-- Leave grid -->
-                    <Border Grid.Row="1" Background="#F7FCFA" CornerRadius="10" Padding="0">
-                        <DataGrid x:Name="LeaveGrid"
-                                  ItemsSource="{Binding LeaveRequests}"
-                                  SelectedItem="{Binding SelectedLeave, Mode=TwoWay}"
-                                  AutoGenerateColumns="False"
-                                  CanUserAddRows="False"
-                                  IsReadOnly="False"
-                                  SelectionUnit="FullRow"
-                                  BorderThickness="0"
-                                  Background="#F7FCFA"
-                                  GridLinesVisibility="None"
-                                  RowHeight="48"
-                                  ColumnHeaderHeight="44"
-                                  SelectionChanged="LeaveGrid_SelectionChanged"
-                                  RowEditEnding="LeaveGrid_RowEditEnding"
-                                  CurrentCellChanged="LeaveGrid_CurrentCellChanged">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="ID"       Binding="{Binding Id}"              IsReadOnly="True" Width="*"/>
-                                <DataGridTextColumn Header="Employee" Binding="{Binding EmployeeDisplay}" IsReadOnly="True" Width="2*"/>
-                                <DataGridTextColumn Header="Type"     Binding="{Binding LeaveType,  Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Width="*"/>
-                                <DataGridTextColumn Header="Reason"   Binding="{Binding Reason,     Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Width="2*"/>
-                                <DataGridTextColumn Header="From"     Binding="{Binding DateFrom,   StringFormat=\{0:yyyy-MM-dd\}}" Width="*"/>
-                                <DataGridTextColumn Header="To"       Binding="{Binding DateTo,     StringFormat=\{0:yyyy-MM-dd\}}" Width="*"/>
-                                <DataGridCheckBoxColumn Header="Half Day" Binding="{Binding HalfDay, Mode=TwoWay}" Width="*"/>
-                                <DataGridComboBoxColumn Header="Status"
-                                                        ItemsSource="{StaticResource EditableStatuses}"
-                                                        SelectedItemBinding="{Binding Status, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                        ElementStyle="{StaticResource CellCombo}"
-                                                        EditingElementStyle="{StaticResource CellComboEditing}"
-                                                        Width="*"/>
-                                <DataGridTextColumn Binding="{Binding EmployeeId}"    Visibility="Collapsed"/>
-                                <DataGridTextColumn Binding="{Binding ApproverUserId}" Visibility="Collapsed"/>
-                                <DataGridTextColumn Binding="{Binding ApprovedAt, StringFormat=\{0:yyyy-MM-dd HH:mm\}}" Visibility="Collapsed"/>
-                            </DataGrid.Columns>
-                        </DataGrid>
+                    <!-- From Date + To Date -->
+                    <Grid Margin="0,0,0,16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="From Date *" FontSize="12" FontWeight="SemiBold"
+                                       Foreground="#374151" Margin="0,0,0,6"/>
+                            <DatePicker x:Name="NewLeaveDateFrom"
+                                        Style="{StaticResource FilterDatePicker}"
+                                        Height="38"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="To Date *" FontSize="12" FontWeight="SemiBold"
+                                       Foreground="#374151" Margin="0,0,0,6"/>
+                            <DatePicker x:Name="NewLeaveDateTo"
+                                        Style="{StaticResource FilterDatePicker}"
+                                        Height="38"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Half-Day checkbox -->
+                    <Border Background="#F9FAFB" CornerRadius="10"
+                            BorderBrush="#E5E7EB" BorderThickness="1"
+                            Padding="14,12" Margin="0,0,0,16"
+                            Cursor="Hand">
+                        <StackPanel Orientation="Horizontal">
+                            <CheckBox x:Name="NewLeaveHalfDay"
+                                      VerticalAlignment="Center"
+                                      Margin="0,0,12,0"/>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Half-Day Leave (0.5 Day)"
+                                           FontSize="12" FontWeight="SemiBold"
+                                           Foreground="#111827"/>
+                                <TextBlock Text="Check if employee is only taking morning or afternoon shift off."
+                                           FontSize="11" Foreground="#6B7280" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Reason -->
+                    <TextBlock Text="Reason / Justification *" FontSize="12" FontWeight="SemiBold"
+                               Foreground="#374151" Margin="0,0,0,6"/>
+                    <Border BorderBrush="#A5D6BE" BorderThickness="1"
+                            CornerRadius="8" Margin="0,0,0,20">
+                        <TextBox x:Name="NewLeaveReason"
+                                 MinHeight="80"
+                                 MaxHeight="120"
+                                 AcceptsReturn="True"
+                                 TextWrapping="Wrap"
+                                 Background="Transparent"
+                                 BorderThickness="0"
+                                 FontSize="13" Foreground="#111827"
+                                 Padding="12,10"
+                                 CaretBrush="#15803D"
+                                 VerticalScrollBarVisibility="Auto"/>
                     </Border>
 
                     <!-- Action buttons -->
-                    <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-                        <Button Content="Create"  Command="{Binding LeaveCreateCommand}"  Style="{StaticResource PrimaryButton}"   Margin="0,0,8,0"/>
-                        <Button Content="Update"  Command="{Binding LeaveUpdateCommand}"  Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"/>
-                        <Button Content="Delete"  Command="{Binding LeaveDeleteCommand}"  Style="{StaticResource DangerButton}"    Margin="0,0,8,0"/>
-                        <Button Content="Approve" Command="{Binding LeaveApproveCommand}" Style="{StaticResource PrimaryButton}"   Margin="0,0,8,0"/>
-                        <Button Content="Reject"  Command="{Binding LeaveRejectCommand}"  Style="{StaticResource DangerButton}"    Margin="0,0,8,0"/>
-                        <Button Content="Cancel"  Command="{Binding LeaveCancelCommand}"  Style="{StaticResource SecondaryButton}"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button Content="Cancel"
+                                Style="{StaticResource SecondaryButton}"
+                                Padding="18,0" Height="38"
+                                Margin="0,0,10,0"
+                                Click="NewLeaveCancel_Click"/>
+                        <Button Content="Save Leave Request"
+                                Style="{StaticResource PrimaryButton}"
+                                Padding="18,0" Height="38"
+                                Click="NewLeaveSave_Click"/>
                     </StackPanel>
-                </Grid>
-            </TabItem>
 
-        </TabControl>
-    </Grid>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid><!-- end overlay -->
+
+    <!-- ═══ LOG ATTENDANCE OVERLAY ═══ -->
+    <Grid x:Name="NewAttendanceOverlay"
+          Visibility="Collapsed"
+          Background="#AA000000"
+          Panel.ZIndex="100">
+        <Border Background="White"
+                CornerRadius="16"
+                Width="500"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="30" Opacity="0.18" ShadowDepth="4" Direction="270"/>
+            </Border.Effect>
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Header -->
+                <Border Grid.Row="0" Background="#F9FAFB"
+                        BorderBrush="#E5E7EB" BorderThickness="0,0,0,1"
+                        CornerRadius="16,16,0,0" Padding="24,18">
+                    <Grid>
+                        <StackPanel Orientation="Horizontal">
+                            <Border Width="34" Height="34" CornerRadius="8"
+                                    Background="#15803D" Margin="0,0,12,0">
+                                <TextBlock Text="&#xE77B;" FontFamily="Segoe MDL2 Assets"
+                                           FontSize="16" Foreground="White"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock x:Name="AttDialogTitle"
+                                           Text="Log Attendance"
+                                           FontSize="17" FontWeight="Bold" Foreground="#111827"/>
+                                <TextBlock Text="Record or override employee daily time-in and time-out."
+                                           FontSize="11" Foreground="#6B7280" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </StackPanel>
+                        <Button HorizontalAlignment="Right"
+                                Width="28" Height="28"
+                                Content="X"
+                                FontSize="13"
+                                FontWeight="SemiBold"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                Foreground="#6B7280"
+                                Cursor="Hand"
+                                VerticalAlignment="Center"
+                                Click="NewAttendanceCancel_Click"/>
+                    </Grid>
+                </Border>
+
+                <!-- Form body -->
+                <StackPanel Grid.Row="1" Margin="24,20,24,24">
+
+                    <!-- Employee -->
+                    <TextBlock Text="Employee *" FontSize="12" FontWeight="SemiBold"
+                               Foreground="#374151" Margin="0,0,0,6"/>
+                    <ComboBox x:Name="AttEmployeeCombo"
+                              Height="38" FontSize="13"
+                              Margin="0,0,0,16"/>
+
+                    <!-- Attendance Date + Status -->
+                    <Grid Margin="0,0,0,16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Attendance Date *" FontSize="12" FontWeight="SemiBold"
+                                       Foreground="#374151" Margin="0,0,0,6"/>
+                            <DatePicker x:Name="AttDatePicker"
+                                        Style="{StaticResource FilterDatePicker}"
+                                        Height="38"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Status *" FontSize="12" FontWeight="SemiBold"
+                                       Foreground="#374151" Margin="0,0,0,6"/>
+                            <ComboBox x:Name="AttStatusCombo"
+                                      Height="38" FontSize="13"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Time In + Time Out -->
+                    <Grid Margin="0,0,0,14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Time In" FontSize="12" FontWeight="SemiBold"
+                                       Foreground="#374151" Margin="0,0,0,6"/>
+                            <!-- Native TimePicker via TextBox with time format -->
+                            <Border BorderBrush="#A5D6BE" BorderThickness="1" CornerRadius="8" Height="38">
+                                <TextBox x:Name="AttTimeIn"
+                                         Text="08:00 AM"
+                                         Background="Transparent" BorderThickness="0"
+                                         FontSize="13" Foreground="#111827"
+                                         VerticalContentAlignment="Center"
+                                         Padding="10,0" CaretBrush="#15803D"
+                                         TextChanged="AttTime_Changed"/>
+                            </Border>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Time Out" FontSize="12" FontWeight="SemiBold"
+                                       Foreground="#374151" Margin="0,0,0,6"/>
+                            <Border BorderBrush="#A5D6BE" BorderThickness="1" CornerRadius="8" Height="38">
+                                <TextBox x:Name="AttTimeOut"
+                                         Text="05:00 PM"
+                                         Background="Transparent" BorderThickness="0"
+                                         FontSize="13" Foreground="#111827"
+                                         VerticalContentAlignment="Center"
+                                         Padding="10,0" CaretBrush="#15803D"
+                                         TextChanged="AttTime_Changed"/>
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Auto-calculated rendered hours banner -->
+                    <Border Background="#D1FAE5" BorderBrush="#A5D6BE" BorderThickness="1"
+                            CornerRadius="10" Padding="16,12" Margin="0,0,0,16">
+                        <Grid>
+                            <TextBlock Text="Auto-Calculated Rendered Duration"
+                                       FontSize="12" FontWeight="SemiBold"
+                                       Foreground="#15803D" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="AttHoursPreview"
+                                       Text="8.00 hrs"
+                                       FontSize="18" FontWeight="Bold"
+                                       Foreground="#15803D"
+                                       HorizontalAlignment="Right"
+                                       VerticalAlignment="Center"/>
+                        </Grid>
+                    </Border>
+
+                    <!-- Admin Remarks -->
+                    <TextBlock Text="Admin Remarks / Notes" FontSize="12" FontWeight="SemiBold"
+                               Foreground="#374151" Margin="0,0,0,6"/>
+                    <Border BorderBrush="#A5D6BE" BorderThickness="1" CornerRadius="8" Margin="0,0,0,20">
+                        <TextBox x:Name="AttRemarks"
+                                 Background="Transparent" BorderThickness="0"
+                                 FontSize="13" Foreground="#111827"
+                                 Padding="12,10" CaretBrush="#15803D"
+                                 Height="38"/>
+                    </Border>
+
+                    <!-- Buttons -->
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button Content="Cancel"
+                                Style="{StaticResource SecondaryButton}"
+                                Padding="18,0" Height="38"
+                                Margin="0,0,10,0"
+                                Click="NewAttendanceCancel_Click"/>
+                        <Button x:Name="AttSaveButton"
+                                Content="Save Attendance"
+                                Style="{StaticResource PrimaryButton}"
+                                Padding="18,0" Height="38"
+                                Click="NewAttendanceSave_Click"/>
+                    </StackPanel>
+
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid><!-- end log attendance overlay -->
+
+    </Grid><!-- end outer Grid -->
 </UserControl>

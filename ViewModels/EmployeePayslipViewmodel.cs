@@ -123,7 +123,7 @@ namespace SihyuPOSPayroll.ViewModels
             try
             {
                 IsBusy = true;
-                StatusMessage = "Refreshing�";
+                StatusMessage = "Refreshing…";
 
                 // Fetch in background so UI stays responsive
                 var payslipsTask = Task.Run(() => _service.GetEmployeePayslips(EmployeeId), ct);
@@ -211,7 +211,7 @@ namespace SihyuPOSPayroll.ViewModels
             try
             {
                 IsBusy = true;
-                StatusMessage = "Submitting request�";
+                StatusMessage = "Submitting request…";
 
                 // Prevent duplicate Pending for same employee (and same payroll if specified)
                 var hasPendingDuplicate = MyRequests.Any(r =>

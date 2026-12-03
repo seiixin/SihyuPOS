@@ -1,7 +1,12 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
+using SihyuPOSPayroll.Services;
 using SihyuPOSPayroll.ViewModels;
+using SihyuPOSPayroll.Views.Dialogs;
+using InventoryPage = SihyuPOSPayroll.Views.Admin.Inventory.Inventory;
+using SalesPage = SihyuPOSPayroll.Views.Admin.Sales.Sales;
 
 namespace SihyuPOSPayroll.Views.Admin.Dashboard
 {
@@ -18,6 +23,41 @@ namespace SihyuPOSPayroll.Views.Admin.Dashboard
 
         private async void Refresh_Click(object sender, RoutedEventArgs e)
             => await Vm.LoadDataAsync();
+
+        private void SalesAnalyticsShortcut_Click(object sender, RoutedEventArgs e)
+        {
+            if (GetShell() is not { } shell) return;
+            shell.Navigate("sales");
+            if (shell.CurrentView is SalesPage sales) sales.OpenAnalyticsTab();
+        }
+
+        private void InventoryAnalyticsShortcut_Click(object sender, RoutedEventArgs e)
+        {
+            if (GetShell() is not { } shell) return;
+            shell.Navigate("inventory");
+            if (shell.CurrentView is InventoryPage inventory) inventory.OpenAnalyticsTab();
+        }
+
+        private void RenameStoreShortcut_Click(object sender, RoutedEventArgs e)
+        {
+            var dialog = new RenameStoreDialog(SettingsService.Instance.StoreName);
+            var window = Window.GetWindow(this);
+            if (window != null) dialog.Owner = window;
+            if (dialog.ShowDialog() == true && !string.IsNullOrWhiteSpace(dialog.NewName))
+                SettingsService.Instance.SaveStoreName(dialog.NewName);
+        }
+
+        private SidebarViewModel? GetShell()
+        {
+            DependencyObject? current = this;
+            while (current != null)
+            {
+                if (current is FrameworkElement element && element.DataContext is SidebarViewModel shell)
+                    return shell;
+                current = VisualTreeHelper.GetParent(current);
+            }
+            return null;
+        }
 
         // Redirect wheel events from the DataGrid's own internal ScrollViewer
         // up to our outer MinimalistScrollViewer so the thin thumb actually moves.
