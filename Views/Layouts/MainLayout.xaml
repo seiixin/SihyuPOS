@@ -64,15 +64,27 @@
                     </Button>
 
                     <!-- Notification bell -->
-                    <Button Grid.Column="2"
+                    <Button x:Name="NotificationButton" Grid.Column="2"
                             Style="{StaticResource IconButton}"
                             Width="44" Height="44"
                             Margin="0,0,10,0"
-                            VerticalAlignment="Center">
+                            VerticalAlignment="Center"
+                            Click="NotificationButton_Click"
+                            ToolTip="Owner notifications">
+                        <Grid>
                         <TextBlock Text="&#xEA8F;"
                                    FontFamily="Segoe MDL2 Assets"
                                    FontSize="18"
                                    Foreground="#4B6358"/>
+                            <Border x:Name="NotificationBadge" Width="16" Height="16"
+                                    Background="#DC2626" CornerRadius="8"
+                                    HorizontalAlignment="Right" VerticalAlignment="Top"
+                                    Margin="0,-3,-5,0" Visibility="Collapsed">
+                                <TextBlock x:Name="NotificationBadgeText" Text="0"
+                                           FontSize="9" FontWeight="Bold" Foreground="White"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                        </Grid>
                     </Button>
                 </Grid>
             </Border>
@@ -84,5 +96,40 @@
                             HorizontalAlignment="Stretch"
                             VerticalAlignment="Stretch"/>
         </Grid>
+
+        <Popup x:Name="NotificationPopup"
+               PlacementTarget="{Binding ElementName=NotificationButton}"
+               Placement="Bottom"
+               HorizontalOffset="-330"
+               VerticalOffset="6"
+               StaysOpen="False"
+               AllowsTransparency="True"
+               PopupAnimation="Fade"
+               Panel.ZIndex="100">
+            <Border Width="380" MaxHeight="480" Background="White" CornerRadius="14"
+                    BorderBrush="#D1EAE0" BorderThickness="1" Padding="18">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <Grid>
+                        <StackPanel>
+                            <TextBlock Text="Owner notifications" FontSize="17" FontWeight="Bold" Foreground="#111827"/>
+                            <TextBlock Text="Live alerts from inventory and sales" FontSize="11" Foreground="#6B7280" Margin="0,3,0,0"/>
+                        </StackPanel>
+                        <Button Content="Refresh" Click="RefreshNotifications_Click"
+                                HorizontalAlignment="Right" VerticalAlignment="Center"
+                                Style="{StaticResource SecondaryButton}" Padding="10,5" FontSize="10"/>
+                    </Grid>
+                    <Border Grid.Row="1" Background="#F0FDF4" CornerRadius="7" Padding="10,8" Margin="0,14,0,8">
+                        <TextBlock Text="Alerts refresh automatically while the POS is open." FontSize="10" Foreground="#166534"/>
+                    </Border>
+                    <ListView x:Name="NotificationList" Grid.Row="2" BorderThickness="0"
+                              ScrollViewer.VerticalScrollBarVisibility="Auto"/>
+                </Grid>
+            </Border>
+        </Popup>
     </Grid>
 </UserControl>

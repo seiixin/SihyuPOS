@@ -173,6 +173,7 @@ namespace SihyuPOSPayroll.ViewModels
         private decimal _totalStockValue;
         private int     _lowStockCount;
         private int     _expiringCount;
+        private ObservableCollection<InventoryItem> _nearExpiryItems = new();
 
         public int TotalItems
         {
@@ -196,6 +197,12 @@ namespace SihyuPOSPayroll.ViewModels
         {
             get => _expiringCount;
             private set { _expiringCount = value; OnPropertyChanged(); }
+        }
+
+        public ObservableCollection<InventoryItem> NearExpiryItems
+        {
+            get => _nearExpiryItems;
+            private set { _nearExpiryItems = value; OnPropertyChanged(); }
         }
 
         // ── Analyst KPI properties ─────────────────────────────────────────────
@@ -251,13 +258,14 @@ namespace SihyuPOSPayroll.ViewModels
                 TotalItems      = all.Count;
                 TotalStockValue = all.Sum(i => i.Price * i.Quantity);
                 LowStockCount   = _inventoryService.GetLowStockItems(10).Count;
-                ExpiringCount   = _inventoryService.GetExpiringItems().Count;
+                NearExpiryItems  = new ObservableCollection<InventoryItem>(all
+                    .Where(i => i.ExpiryDate.HasValue && i.DaysUntilExpiry <= 30)
+                    .OrderBy(i => i.ExpiryDate));
+                ExpiringCount   = NearExpiryItems.Count;
                 AvgUnitPrice    = TotalItems > 0 ? all.Average(i => i.Price) : 0;
 
                 // Near-expiry value at risk (items expiring within 30 days)
-                var today = DateTime.Today;
-                NearExpiryValueAtRisk = all
-                    .Where(i => i.ExpiryDate.HasValue && (i.ExpiryDate.Value - today).TotalDays <= 30)
+                NearExpiryValueAtRisk = NearExpiryItems
                     .Sum(i => i.Price * i.Quantity);
 
                 // Highest-value category

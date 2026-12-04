@@ -29,6 +29,27 @@ namespace SihyuPOSPayroll.Views.Admin.Inventory
 
         private InventoryViewModel? VM => DataContext as InventoryViewModel;
 
+        private void ExpiringSoonKpi_Click(object sender, MouseButtonEventArgs e)
+        {
+            OpenExpiryPopup("Expiring Soon", "Items expiring within the next 30 days or already expired.");
+            e.Handled = true;
+        }
+
+        private void ExpiryRiskKpi_Click(object sender, MouseButtonEventArgs e)
+        {
+            OpenExpiryPopup("Expiry Value at Risk", "Inventory value exposed to expiry within the next 30 days.");
+            e.Handled = true;
+        }
+
+        private void OpenExpiryPopup(string title, string subtitle)
+        {
+            ExpiryPopupTitleText.Text = title;
+            ExpiryPopupSubtitleText.Text = subtitle;
+            ExpiryRiskPopup.IsOpen = true;
+        }
+
+        private void CloseExpiryPopup_Click(object sender, RoutedEventArgs e) => ExpiryRiskPopup.IsOpen = false;
+
         // ── DataContext / ViewModel wiring ────────────────────────────────────
         private InventoryViewModel? _subscribedVm;
 

@@ -134,7 +134,7 @@
         <vm:InventoryViewModel/>
     </UserControl.DataContext>
 
-    <Grid>
+    <Grid x:Name="RootLayout">
 
         <!-- ══ PAGE CONTENT ══ -->
         <ScrollViewer x:Name="InventoryPageScroller"
@@ -485,7 +485,8 @@
                 </Border>
 
                 <!-- KPI 4: Expiring Soon -->
-                <Border Grid.Column="6" CornerRadius="16"
+                <Border Grid.Column="6" CornerRadius="16" Cursor="Hand"
+                        MouseLeftButtonUp="ExpiringSoonKpi_Click"
                         BorderBrush="#15803D" BorderThickness="1" Padding="20,18">
                     <Border.Background>
                         <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
@@ -527,7 +528,7 @@
                         </StackPanel>
                         <TextBlock Grid.Row="2" Foreground="#A7F3D0"
                                    FontSize="11" Margin="0,4,0,0"
-                                   Text="{Binding InventoryItems.Count, StringFormat='{}{0} urgent (&#x2264;15d)'}"/>
+                                   Text="{Binding NearExpiryItems.Count, StringFormat='{}{0} urgent (&#x2264;30d)'}"/>
                     </Grid>
                 </Border>
             </Grid>
@@ -1219,7 +1220,8 @@
                         </Border>
 
                         <!-- Analyst KPI 3: Expiry Value at Risk -->
-                        <Border Grid.Column="4" Background="White" CornerRadius="16"
+                        <Border Grid.Column="4" Background="White" CornerRadius="16" Cursor="Hand"
+                                MouseLeftButtonUp="ExpiryRiskKpi_Click"
                                 BorderBrush="#FEE2E2" BorderThickness="1" Padding="20,18">
                             <Grid>
                                 <Grid.RowDefinitions>
@@ -1546,6 +1548,74 @@
 
         </Grid><!-- end page content -->
         </ScrollViewer>
+
+        <!-- Expiry details popup, opened from either expiry KPI -->
+        <Popup x:Name="ExpiryRiskPopup"
+               PlacementTarget="{Binding ElementName=RootLayout}"
+               Placement="Center"
+               StaysOpen="False"
+               AllowsTransparency="True"
+               PopupAnimation="Fade"
+               Panel.ZIndex="80">
+            <Border Width="620" MaxHeight="560" Background="White" CornerRadius="16"
+                    BorderBrush="#E5E7EB" BorderThickness="1" Padding="22"
+                    >
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <Grid Grid.Row="0">
+                        <StackPanel>
+                            <TextBlock x:Name="ExpiryPopupTitleText" FontSize="18" FontWeight="Bold" Foreground="#111827"/>
+                            <TextBlock x:Name="ExpiryPopupSubtitleText" FontSize="11" Foreground="#6B7280" Margin="0,4,0,0"/>
+                        </StackPanel>
+                        <Button Content="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="12"
+                                Width="30" Height="30" HorizontalAlignment="Right"
+                                Background="#F3F4F6" BorderThickness="0" Click="CloseExpiryPopup_Click"/>
+                    </Grid>
+                    <Border Grid.Row="1" Background="#FEF2F2" CornerRadius="8" Padding="12,9" Margin="0,16,0,10">
+                        <TextBlock Text="Click outside this window to close. Review these items before they expire." FontSize="11" Foreground="#991B1B"/>
+                    </Border>
+                    <ListView Grid.Row="2" ItemsSource="{Binding NearExpiryItems}" BorderThickness="0" ScrollViewer.VerticalScrollBarVisibility="Auto">
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <Border BorderBrush="#F3F4F6" BorderThickness="0,0,0,1" Padding="4,12">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="90"/>
+                                            <ColumnDefinition Width="115"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding ProductName}" FontWeight="SemiBold" Foreground="#111827" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding CategoryName, TargetNullValue=Uncategorized}" FontSize="10" Foreground="#9CA3AF" Margin="0,3,0,0"/>
+                                            <TextBlock Text="{Binding StockValue, StringFormat='Value: &#x20B1;{0:N2}'}" FontSize="10" Foreground="#DC2626" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Text="{Binding Quantity, StringFormat='{}{0} units'}" VerticalAlignment="Center" FontSize="11" Foreground="#374151"/>
+                                        <StackPanel Grid.Column="2" HorizontalAlignment="Right">
+                                            <TextBlock Text="{Binding ExpiryDate, StringFormat='{}{0:MMM d, yyyy}'}" HorizontalAlignment="Right" FontSize="11" FontWeight="SemiBold" Foreground="#DC2626"/>
+                                            <TextBlock FontSize="10" HorizontalAlignment="Right" Margin="0,3,0,0">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Foreground" Value="#6B7280"/>
+                                                        <Setter Property="Text" Value="{Binding DaysUntilExpiry, StringFormat='{}{0} days left'}"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding DaysUntilExpiry}" Value="0"><Setter Property="Text" Value="Expires today"/><Setter Property="Foreground" Value="#DC2626"/></DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </Grid>
+            </Border>
+        </Popup>
 
         <!-- Dialog Overlay -->
         <Border Background="#80000000"

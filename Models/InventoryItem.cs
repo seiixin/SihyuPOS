@@ -16,6 +16,12 @@ namespace SihyuPOSPayroll.Models
         /// <summary>Optional local file path or URL for the product image.</summary>
         public string?  ImagePath    { get; set; }
 
+        public int DaysUntilExpiry => ExpiryDate.HasValue
+            ? (ExpiryDate.Value.Date - DateTime.Today).Days
+            : int.MaxValue;
+
+        public decimal StockValue => Price * Quantity;
+
         public string Status
         {
             get
