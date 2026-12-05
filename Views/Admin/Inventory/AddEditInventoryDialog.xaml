@@ -193,6 +193,20 @@
                     </StackPanel>
                 </Grid>
 
+                <!-- Supplier -->
+                <StackPanel Margin="0,0,0,16">
+                    <TextBlock Text="Supplier (Optional)"
+                               Foreground="{StaticResource TextSecondaryBrush}"
+                               FontWeight="Medium" Margin="0,0,0,4"/>
+                    <Border Background="#161929" CornerRadius="8"
+                            BorderBrush="#A5D6BE" BorderThickness="1">
+                        <TextBox x:Name="SupplierTextBox"
+                                 Background="Transparent" BorderThickness="0"
+                                 Foreground="#F7FCFA" FontSize="13"
+                                 Padding="12,10"/>
+                    </Border>
+                </StackPanel>
+
                 <!-- Expiry Date -->
                 <StackPanel Margin="0,0,0,16">
                     <TextBlock Text="Expiry Date (Optional)"

@@ -81,7 +81,8 @@ namespace SihyuPOSPayroll.Services
                 using var cmd  = conn.CreateCommand();
                 cmd.CommandText = @"
                     SELECT id, customer_id, table_number, total_amount,
-                           payment_status, order_status, cash_register_id,
+                           payment_status, payment_method, cash_received, change_amount,
+                           payment_remarks, order_status, cash_register_id,
                            ordered_by_user_id, created_at, order_type
                     FROM   orders
                     ORDER  BY created_at DESC;";
@@ -174,10 +175,12 @@ namespace SihyuPOSPayroll.Services
                     cmd.CommandText = @"
                         INSERT INTO orders
                             (customer_id, table_number, total_amount, payment_status,
+                             payment_method, cash_received, change_amount, payment_remarks,
                              order_status, cash_register_id, ordered_by_user_id, created_at,
                              order_type)
                         VALUES
                             (@customerId, @tableNumber, @totalAmount, @paymentStatus,
+                             @paymentMethod, @cashReceived, @changeAmount, @paymentRemarks,
                              @orderStatus, @cashRegisterId, @orderedByUserId, @createdAt,
                              @orderType);
                         SELECT last_insert_rowid();";
@@ -191,7 +194,19 @@ namespace SihyuPOSPayroll.Services
                         InsertOrderItem(conn, tx, newOrderId, item);
 
                 if (order.PaymentStatus == PaymentStatus.Paid)
-                    EnsureReceiptExists(conn, tx, newOrderId, order.TotalAmount);
+                {
+                    // POS checkouts are persisted as Paid. Deduct stock inside
+                    // this same transaction so a stock failure rolls back the
+                    // order and receipt as well.
+                    new DeductionEngine().ApplyWithinTransaction(
+                        conn, tx, order.Items ?? Enumerable.Empty<OrderItemModel>(), order.OrderType);
+                    EnsureReceiptExists(conn, tx, newOrderId, order);
+                }
+
+                if (order.PaymentStatus == PaymentStatus.Paid)
+                    RecordPayment(conn, tx, newOrderId, order);
+                if (order.PaymentStatus == PaymentStatus.Paid && order.PaymentMethod == "Credit" && order.CustomerId.HasValue)
+                    CustomerService.RecordCredit(conn, tx, order.CustomerId.Value, newOrderId, order.TotalAmount, order.PaymentRemarks);
 
                 tx.Commit();
                 return newOrderId;
@@ -237,6 +252,10 @@ namespace SihyuPOSPayroll.Services
                             table_number       = @tableNumber,
                             total_amount       = @totalAmount,
                             payment_status     = @paymentStatus,
+                            payment_method     = @paymentMethod,
+                            cash_received      = @cashReceived,
+                            change_amount      = @changeAmount,
+                            payment_remarks    = @paymentRemarks,
                             order_status       = @orderStatus,
                             cash_register_id   = @cashRegisterId,
                             ordered_by_user_id = @orderedByUserId,
@@ -266,7 +285,17 @@ namespace SihyuPOSPayroll.Services
                 bool nowPaid = order.PaymentStatus == PaymentStatus.Paid;
 
                 if (!wasPaid && nowPaid)
-                    EnsureReceiptExists(conn, tx, order.Id, order.TotalAmount);
+                {
+                    // Payment and inventory must succeed or fail together.
+                    new DeductionEngine().ApplyWithinTransaction(
+                        conn, tx, order.Items ?? Enumerable.Empty<OrderItemModel>(), order.OrderType);
+                    EnsureReceiptExists(conn, tx, order.Id, order);
+                }
+
+                if (!wasPaid && nowPaid)
+                    RecordPayment(conn, tx, order.Id, order);
+                if (!wasPaid && nowPaid && order.PaymentMethod == "Credit" && order.CustomerId.HasValue)
+                    CustomerService.RecordCredit(conn, tx, order.CustomerId.Value, order.Id, order.TotalAmount, order.PaymentRemarks);
 
                 tx.Commit();
             }
@@ -383,6 +412,10 @@ namespace SihyuPOSPayroll.Services
                 TableNumber     = r.IsDBNull(r.GetOrdinal("table_number"))        ? null : r.GetString(r.GetOrdinal("table_number")),
                 TotalAmount     = r.IsDBNull(r.GetOrdinal("total_amount"))        ? 0m   : Convert.ToDecimal(r.GetValue(r.GetOrdinal("total_amount"))),
                 PaymentStatus   = Enum.TryParse(payStr ?? "", true, out PaymentStatus ps) ? ps : PaymentStatus.Unpaid,
+                PaymentMethod   = r.IsDBNull(r.GetOrdinal("payment_method")) ? "Cash" : r.GetString(r.GetOrdinal("payment_method")),
+                CashReceived    = r.IsDBNull(r.GetOrdinal("cash_received")) ? 0m : Convert.ToDecimal(r.GetValue(r.GetOrdinal("cash_received"))),
+                ChangeAmount    = r.IsDBNull(r.GetOrdinal("change_amount")) ? 0m : Convert.ToDecimal(r.GetValue(r.GetOrdinal("change_amount"))),
+                PaymentRemarks  = r.IsDBNull(r.GetOrdinal("payment_remarks")) ? string.Empty : r.GetString(r.GetOrdinal("payment_remarks")),
                 OrderStatus     = Enum.TryParse(ordStr ?? "", true, out OrderStatus os)   ? os : OrderStatus.Pending,
                 CashRegisterId  = r.IsDBNull(r.GetOrdinal("cash_register_id"))    ? null : r.GetInt32(r.GetOrdinal("cash_register_id")),
                 OrderedByUserId = r.IsDBNull(r.GetOrdinal("ordered_by_user_id")) ? null : r.GetInt32(r.GetOrdinal("ordered_by_user_id")),
@@ -409,6 +442,10 @@ namespace SihyuPOSPayroll.Services
             cmd.Parameters.AddWithValue("@tableNumber",      (object?)order.TableNumber     ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@totalAmount",      order.TotalAmount);
             cmd.Parameters.AddWithValue("@paymentStatus",    order.PaymentStatus.ToString());
+            cmd.Parameters.AddWithValue("@paymentMethod",    order.PaymentMethod ?? "Cash");
+            cmd.Parameters.AddWithValue("@cashReceived",     (double)order.CashReceived);
+            cmd.Parameters.AddWithValue("@changeAmount",     (double)order.ChangeAmount);
+            cmd.Parameters.AddWithValue("@paymentRemarks",   order.PaymentRemarks ?? string.Empty);
             cmd.Parameters.AddWithValue("@orderStatus",      order.OrderStatus.ToString());
             cmd.Parameters.AddWithValue("@cashRegisterId",   (object?)order.CashRegisterId  ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@orderedByUserId",  (object?)order.OrderedByUserId ?? DBNull.Value);
@@ -454,7 +491,7 @@ namespace SihyuPOSPayroll.Services
             return Convert.ToInt32(cmd.ExecuteScalar()) > 0;
         }
 
-        private static void EnsureReceiptExists(SqliteConnection conn, SqliteTransaction tx, int orderId, decimal amount)
+        private static void EnsureReceiptExists(SqliteConnection conn, SqliteTransaction tx, int orderId, OrderModel order)
         {
             using var check = conn.CreateCommand();
             check.Transaction = tx;
@@ -465,11 +502,31 @@ namespace SihyuPOSPayroll.Services
             using var ins = conn.CreateCommand();
             ins.Transaction = tx;
             ins.CommandText = @"
-                INSERT INTO receipts (order_id, amount_paid, issued_at)
-                VALUES (@oid, @amt, datetime('now'));";
+                INSERT INTO receipts (order_id, amount_paid, payment_method, cash_received, change_amount, issued_at)
+                VALUES (@oid, @amt, @method, @cash, @change, datetime('now'));";
             ins.Parameters.AddWithValue("@oid", orderId);
-            ins.Parameters.AddWithValue("@amt", amount);
+            ins.Parameters.AddWithValue("@amt", (double)(order.PaymentMethod == "Credit" ? 0m : order.TotalAmount));
+            ins.Parameters.AddWithValue("@method", order.PaymentMethod ?? "Cash");
+            ins.Parameters.AddWithValue("@cash", (double)order.CashReceived);
+            ins.Parameters.AddWithValue("@change", (double)order.ChangeAmount);
             ins.ExecuteNonQuery();
+        }
+
+        private static void RecordPayment(SqliteConnection conn, SqliteTransaction tx, int orderId, OrderModel order)
+        {
+            using var cmd = conn.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = @"
+                INSERT INTO cash_reconciliation
+                    (order_id, payment_method, sale_amount, cash_received, change_amount, remarks)
+                VALUES (@orderId, @method, @saleAmount, @cashReceived, @changeAmount, @remarks);";
+            cmd.Parameters.AddWithValue("@orderId", orderId);
+            cmd.Parameters.AddWithValue("@method", order.PaymentMethod ?? "Cash");
+            cmd.Parameters.AddWithValue("@saleAmount", (double)order.TotalAmount);
+            cmd.Parameters.AddWithValue("@cashReceived", (double)order.CashReceived);
+            cmd.Parameters.AddWithValue("@changeAmount", (double)order.ChangeAmount);
+            cmd.Parameters.AddWithValue("@remarks", order.PaymentRemarks ?? string.Empty);
+            cmd.ExecuteNonQuery();
         }
     }
 }

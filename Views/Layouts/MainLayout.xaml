@@ -119,9 +119,13 @@
                             <TextBlock Text="Owner notifications" FontSize="17" FontWeight="Bold" Foreground="#111827"/>
                             <TextBlock Text="Live alerts from inventory and sales" FontSize="11" Foreground="#6B7280" Margin="0,3,0,0"/>
                         </StackPanel>
-                        <Button Content="Refresh" Click="RefreshNotifications_Click"
-                                HorizontalAlignment="Right" VerticalAlignment="Center"
-                                Style="{StaticResource SecondaryButton}" Padding="10,5" FontSize="10"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <Button x:Name="MarkAllReadButton" Content="Mark all as read"
+                                    Click="MarkAllRead_Click" Style="{StaticResource SecondaryButton}"
+                                    Padding="10,5" FontSize="10" Margin="0,0,6,0"/>
+                            <Button Content="Refresh" Click="RefreshNotifications_Click"
+                                    Style="{StaticResource SecondaryButton}" Padding="10,5" FontSize="10"/>
+                        </StackPanel>
                     </Grid>
                     <Border Grid.Row="1" Background="#F0FDF4" CornerRadius="7" Padding="10,8" Margin="0,14,0,8">
                         <TextBlock Text="Alerts refresh automatically while the POS is open." FontSize="10" Foreground="#166534"/>

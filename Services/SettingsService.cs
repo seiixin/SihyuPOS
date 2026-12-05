@@ -25,7 +25,7 @@ namespace SihyuPOSPayroll.Services
         // ── In-memory state ───────────────────────────────────────────────────
         public SystemMode        CurrentMode       { get; private set; } = SystemMode.StoreMode;
         public BarcodeScanAction BarcodeScanAction { get; private set; } = BarcodeScanAction.ModalPrompt;
-        public string            StoreName         { get; private set; } = "SihyuPOS";
+        public string            StoreName         { get; private set; } = "SariQuick";
 
         private Dictionary<string, bool> _visibility =
             new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);

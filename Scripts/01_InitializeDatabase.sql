@@ -140,6 +140,10 @@ CREATE TABLE IF NOT EXISTS orders (
     table_number VARCHAR(100) NULL,
     total_amount DECIMAL(12, 2) NOT NULL DEFAULT 0,
     payment_status VARCHAR(50) DEFAULT 'Unpaid',
+    payment_method VARCHAR(40) NOT NULL DEFAULT 'Cash',
+    cash_received DECIMAL(12, 2) NOT NULL DEFAULT 0,
+    change_amount DECIMAL(12, 2) NOT NULL DEFAULT 0,
+    payment_remarks TEXT NOT NULL,
     order_status VARCHAR(50) DEFAULT 'Pending',
     cash_register_id INT NULL,
     ordered_by_user_id INT NULL,
@@ -167,9 +171,47 @@ CREATE TABLE IF NOT EXISTS receipts (
     order_id INT NOT NULL,
     amount_paid DECIMAL(12, 2) NOT NULL,
     issued_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    status VARCHAR(20) NOT NULL DEFAULT 'Active',
+    void_reason TEXT NOT NULL DEFAULT '',
+    voided_by_user_id INT NULL,
+    voided_at DATETIME NULL,
+    refund_amount DECIMAL(12, 2) NOT NULL DEFAULT 0,
+    payment_method VARCHAR(40) NOT NULL DEFAULT 'Cash',
+    cash_received DECIMAL(12, 2) NOT NULL DEFAULT 0,
+    change_amount DECIMAL(12, 2) NOT NULL DEFAULT 0,
     FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
     INDEX idx_order_id (order_id),
     INDEX idx_issued_at (issued_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 12c. receipt void/refund audit records (SQLite runtime creates the equivalent)
+CREATE TABLE IF NOT EXISTS audit_logs (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NULL,
+    action_type VARCHAR(100) NOT NULL,
+    entity_type VARCHAR(100) NOT NULL,
+    entity_id INT NULL,
+    old_value TEXT NOT NULL,
+    new_value TEXT NOT NULL,
+    description TEXT NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_audit_entity (entity_type, entity_id),
+    INDEX idx_audit_created (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 12b. cash reconciliation records
+CREATE TABLE IF NOT EXISTS cash_reconciliation (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    order_id INT NOT NULL,
+    payment_method VARCHAR(40) NOT NULL,
+    sale_amount DECIMAL(12, 2) NOT NULL,
+    cash_received DECIMAL(12, 2) NOT NULL DEFAULT 0,
+    change_amount DECIMAL(12, 2) NOT NULL DEFAULT 0,
+    recorded_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    remarks TEXT NOT NULL,
+    FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
+    INDEX idx_cash_recorded_at (recorded_at),
+    INDEX idx_cash_method (payment_method)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 13. payroll table

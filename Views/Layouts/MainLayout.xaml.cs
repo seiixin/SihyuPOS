@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using SihyuPOSPayroll.Models;
@@ -18,6 +19,8 @@ namespace SihyuPOSPayroll.Views.Layouts
         private bool isSidebarVisible = true;
         private readonly OwnerNotificationService _notificationService = new();
         private readonly DispatcherTimer _notificationTimer;
+        private readonly HashSet<string> _readNotificationKeys = new(StringComparer.Ordinal);
+        private List<OwnerNotification> _currentNotifications = new();
 
         /// <summary>
         /// Initializes the MainLayout component.
@@ -41,25 +44,46 @@ namespace SihyuPOSPayroll.Views.Layouts
 
         private void NotificationButton_Click(object sender, RoutedEventArgs e)
         {
+            if (NotificationPopup.IsOpen)
+            {
+                NotificationPopup.IsOpen = false;
+                return;
+            }
+
             RefreshNotifications();
             NotificationPopup.IsOpen = true;
         }
 
         private void RefreshNotifications_Click(object sender, RoutedEventArgs e) => RefreshNotifications();
 
+        private void MarkAllRead_Click(object sender, RoutedEventArgs e)
+        {
+            foreach (var notification in _currentNotifications)
+                _readNotificationKeys.Add(NotificationKey(notification));
+
+            RenderNotifications();
+        }
+
         private void RefreshNotifications()
         {
-            var notifications = _notificationService.GetNotifications();
+            _currentNotifications = _notificationService.GetNotifications();
+            RenderNotifications();
+        }
+
+        private void RenderNotifications()
+        {
+            var notifications = _currentNotifications;
             NotificationList.Items.Clear();
             foreach (var notification in notifications)
                 NotificationList.Items.Add(CreateNotificationRow(notification));
 
-            var urgentCount = notifications.Count(n => n.Severity != OwnerNotificationSeverity.Info);
-            NotificationBadge.Visibility = urgentCount > 0 ? Visibility.Visible : Visibility.Collapsed;
-            NotificationBadgeText.Text = urgentCount > 9 ? "9+" : urgentCount.ToString();
+            var unreadCount = notifications.Count(n => !_readNotificationKeys.Contains(NotificationKey(n)));
+            NotificationBadge.Visibility = unreadCount > 0 ? Visibility.Visible : Visibility.Collapsed;
+            NotificationBadgeText.Text = unreadCount > 9 ? "9+" : unreadCount.ToString();
+            MarkAllReadButton.IsEnabled = unreadCount > 0;
         }
 
-        private static FrameworkElement CreateNotificationRow(OwnerNotification notification)
+        private FrameworkElement CreateNotificationRow(OwnerNotification notification)
         {
             var color = notification.Severity switch
             {
@@ -86,6 +110,23 @@ namespace SihyuPOSPayroll.Views.Layouts
             };
             panel.Children.Add(title);
             panel.Children.Add(message);
+
+            if (!_readNotificationKeys.Contains(NotificationKey(notification)))
+            {
+                var markRead = new Button
+                {
+                    Content = "Mark as read",
+                    Tag = NotificationKey(notification),
+                    Style = (Style)FindResource("SecondaryButton"),
+                    Padding = new Thickness(8, 4, 8, 4),
+                    FontSize = 10,
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                    Margin = new Thickness(0, 7, 0, 0)
+                };
+                markRead.Click += MarkNotificationRead_Click;
+                panel.Children.Add(markRead);
+            }
+
             return new Border
             {
                 BorderBrush = new SolidColorBrush(Color.FromRgb(229, 231, 235)),
@@ -94,6 +135,18 @@ namespace SihyuPOSPayroll.Views.Layouts
                 Child = panel
             };
         }
+
+        private void MarkNotificationRead_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button button && button.Tag is string key)
+            {
+                _readNotificationKeys.Add(key);
+                RenderNotifications();
+            }
+        }
+
+        private static string NotificationKey(OwnerNotification notification)
+            => $"{notification.Title}|{notification.Message}";
 
         /// <summary>
         /// Handles the sidebar toggle button click.

@@ -57,10 +57,13 @@ namespace SihyuPOSPayroll.Services
                 int productId  = item.ProductId;
                 int orderedQty = item.Quantity;
 
+                if (orderedQty <= 0)
+                    throw new InvalidOperationException($"Invalid quantity for '{item.ProductName}'.");
+
                 // ── Deduct ──────────────────────────────────────────────────
                 // BUG 25 FIX: add AND Quantity >= @orderedQty so stock cannot go
                 // negative. rowsAffected == 0 means either no such product OR
-                // insufficient stock — both are treated as a low-stock skip.
+                // insufficient stock — both are treated as a checkout failure.
                 int rowsAffected;
                 using (var updateCmd = conn.CreateCommand())
                 {
@@ -74,8 +77,11 @@ namespace SihyuPOSPayroll.Services
 
                 if (rowsAffected == 0)
                 {
-                    Debug.WriteLine($"[StoreDeduction] Missing inventory for product {productId}");
-                    continue;
+                    // A paid sale must never be committed without its stock
+                    // deduction.  Throwing here lets the caller roll back the
+                    // whole checkout transaction (order, items and receipt).
+                    throw new InvalidOperationException(
+                        $"Insufficient stock or missing inventory item (ID {productId}) for '{item.ProductName}'.");
                 }
 
                 // ── Low-stock check ─────────────────────────────────────────
@@ -127,6 +133,9 @@ namespace SihyuPOSPayroll.Services
                 int menuItemId = item.ProductId;
                 int orderedQty = item.Quantity;
 
+                if (orderedQty <= 0)
+                    throw new InvalidOperationException($"Invalid quantity for '{item.ProductName}'.");
+
                 // ── 1. Fetch recipe ingredients for this menu item ──────────
                 var recipes = new List<(int IngredientId, decimal QuantityPerServing)>();
 
@@ -151,8 +160,8 @@ namespace SihyuPOSPayroll.Services
                 if (recipes.Count == 0)
                 {
                     Debug.WriteLine($"[RestaurantDeduction] Missing recipe for menuItem {menuItemId}");
-                    onLowStock(new LowStockAlert(menuItemId, $"MenuItem {menuItemId}", -1));
-                    // Still attempt packaging deduction for Take-Out below
+                    throw new InvalidOperationException(
+                        $"No recipe is configured for '{item.ProductName}'. The sale cannot continue.");
                 }
                 else
                 {
@@ -160,6 +169,25 @@ namespace SihyuPOSPayroll.Services
                     foreach (var (ingredientId, quantityPerServing) in recipes)
                     {
                         decimal consumption = quantityPerServing * orderedQty;
+
+                        decimal availableYield;
+                        using (var availabilityCmd = conn.CreateCommand())
+                        {
+                            availabilityCmd.Transaction = tx;
+                            availabilityCmd.CommandText = @"
+                                SELECT COALESCE(SUM(YieldPerBatch), 0)
+                                FROM IngredientBatches
+                                WHERE IngredientId = @ingredientId;";
+                            availabilityCmd.Parameters.AddWithValue("@ingredientId", ingredientId);
+                            availableYield = Convert.ToDecimal(availabilityCmd.ExecuteScalar());
+                        }
+
+                        if (availableYield < consumption)
+                        {
+                            throw new InvalidOperationException(
+                                $"Insufficient stock for ingredient {ingredientId} needed by '{item.ProductName}'. " +
+                                $"Required: {consumption:0.##}, available: {availableYield:0.##}.");
+                        }
 
                         // Fetch FIFO-ordered batches
                         var batches = new List<(int BatchId, decimal YieldPerBatch)>();
@@ -280,17 +308,19 @@ namespace SihyuPOSPayroll.Services
                             pkgUpdateCmd.Transaction = tx;
                             pkgUpdateCmd.CommandText = @"
                                 UPDATE inventory_items
-                                SET    Quantity = Quantity - @quantityPerOrder
-                                WHERE  Id = @inventoryItemId;";
-                            pkgUpdateCmd.Parameters.AddWithValue("@quantityPerOrder", quantityPerOrder);
+                                SET    Quantity = Quantity - @requiredQuantity
+                                WHERE  Id = @inventoryItemId AND Quantity >= @requiredQuantity;";
+                            int requiredQuantity = quantityPerOrder * orderedQty;
+                            pkgUpdateCmd.Parameters.AddWithValue("@requiredQuantity", requiredQuantity);
                             pkgUpdateCmd.Parameters.AddWithValue("@inventoryItemId",  inventoryItemId);
                             rowsAffected = pkgUpdateCmd.ExecuteNonQuery();
                         }
 
                         if (rowsAffected == 0)
                         {
-                            Debug.WriteLine($"[RestaurantDeduction] Missing packaging for menuItem {menuItemId}");
-                            continue;
+                            throw new InvalidOperationException(
+                                $"Insufficient stock or missing packaging material (ID {inventoryItemId}) " +
+                                $"for '{item.ProductName}'.");
                         }
 
                         // BUG 3 FIX: column is 'ProductName', not 'Name'
@@ -354,11 +384,6 @@ namespace SihyuPOSPayroll.Services
             IEnumerable<OrderItemModel> items,
             OrderType orderType = OrderType.NotApplicable)
         {
-            IDeductionStrategy strategy =
-                SettingsService.Instance.CurrentMode == SystemMode.StoreMode
-                    ? new StoreDeductionStrategy()
-                    : (IDeductionStrategy)new RestaurantDeductionStrategy();
-
             var alerts = new List<LowStockAlert>();
 
             using var conn = SqliteConnectionFactory.CreateOpenConnection();
@@ -366,7 +391,7 @@ namespace SihyuPOSPayroll.Services
 
             try
             {
-                strategy.Apply(conn, tx, items, orderType, alert => alerts.Add(alert));
+                ApplyWithinTransaction(conn, tx, items, orderType, alert => alerts.Add(alert));
                 tx.Commit();
             }
             catch
@@ -378,6 +403,26 @@ namespace SihyuPOSPayroll.Services
             // Raise alerts after successful commit
             foreach (var alert in alerts)
                 LowStockDetected?.Invoke(alert);
+        }
+
+        /// <summary>
+        /// Applies deductions using an already-open transaction. This is used
+        /// by the POS order persistence path so the order, receipt, and stock
+        /// change commit or roll back as one unit.
+        /// </summary>
+        public void ApplyWithinTransaction(
+            SqliteConnection conn,
+            SqliteTransaction tx,
+            IEnumerable<OrderItemModel> items,
+            OrderType orderType = OrderType.NotApplicable,
+            Action<LowStockAlert>? onLowStock = null)
+        {
+            IDeductionStrategy strategy =
+                SettingsService.Instance.CurrentMode == SystemMode.StoreMode
+                    ? new StoreDeductionStrategy()
+                    : (IDeductionStrategy)new RestaurantDeductionStrategy();
+
+            strategy.Apply(conn, tx, items, orderType, alert => onLowStock?.Invoke(alert));
         }
     }
 }

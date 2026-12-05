@@ -21,6 +21,18 @@ namespace SihyuPOSPayroll.Services
     /// </summary>
     public class AuthService
     {
+        public const string DefaultAdminEmail = "admin@sariquick.com";
+        public const string DefaultAdminPassword = "admin123";
+
+        /// <summary>Returns true while an admin still uses either default credential.</summary>
+        public static bool UsesDefaultAdminCredential(UserModel user)
+        {
+            if (!string.Equals(user.Role, "Admin", StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            return string.Equals(user.Email, DefaultAdminEmail, StringComparison.OrdinalIgnoreCase)
+                   || PasswordHasher.Verify(DefaultAdminPassword, user.Password ?? string.Empty);
+        }
         // ── Login ─────────────────────────────────────────────────────────────
 
         /// <summary>

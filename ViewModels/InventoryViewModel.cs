@@ -46,6 +46,7 @@ namespace SihyuPOSPayroll.ViewModels
             EditItemCommand   = new DelegateCommand<InventoryItem>(EditItem);
             DeleteItemCommand = new DelegateCommand<InventoryItem>(DeleteItem);
             RefreshCommand    = new DelegateCommand(RefreshData);
+            MovementHistoryCommand = new DelegateCommand(ShowMovementHistory);
 
             LoadInventoryItems();
         }
@@ -199,6 +200,38 @@ namespace SihyuPOSPayroll.ViewModels
             private set { _expiringCount = value; OnPropertyChanged(); }
         }
 
+        public ICommand MovementHistoryCommand { get; }
+
+        private void ShowMovementHistory()
+        {
+            try
+            {
+                var movements = _inventoryService.GetMovementHistory(limit: 50);
+                if (movements.Count == 0)
+                {
+                    MessageBox.Show("No stock movements recorded yet.", "Stock Movement History",
+                        MessageBoxButton.OK, MessageBoxImage.Information);
+                    return;
+                }
+
+                var lines = movements.Select(m =>
+                    $"{m.RecordedAt:yyyy-MM-dd HH:mm}  {m.ProductName}  " +
+                    $"{(m.QuantityDelta >= 0 ? "+" : string.Empty)}{m.QuantityDelta}  " +
+                    $"after: {m.QuantityAfter}  {m.MovementType}" +
+                    (string.IsNullOrWhiteSpace(m.Supplier) ? string.Empty : $"  supplier: {m.Supplier}") +
+                    (m.TotalCost > 0 ? $"  cost: ₱{m.TotalCost:N2}" : string.Empty));
+                decimal total = _inventoryService.GetTotalRestockCost();
+                MessageBox.Show(string.Join(Environment.NewLine, lines) +
+                    $"\n\nTotal recorded restock capital: ₱{total:N2}",
+                    "Stock Movement History (latest 50)", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to load stock movement history.\n{ex.Message}",
+                    "Inventory", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
         public ObservableCollection<InventoryItem> NearExpiryItems
         {
             get => _nearExpiryItems;
@@ -332,13 +365,14 @@ namespace SihyuPOSPayroll.ViewModels
                 item.CategoryName = src.CategoryName;
                 item.Quantity     = src.Quantity;
                 item.Cost         = src.Cost;
+                item.Supplier     = src.Supplier;
                 item.Price        = src.Price;
                 item.ExpiryDate   = src.ExpiryDate;
                 item.ImagePath    = src.ImagePath;
 
                 try
                 {
-                    if (_inventoryService.UpdateItem(item))
+                if (_inventoryService.UpdateItem(item))
                     {
                         RefreshData();
                         CenterBannerService.Success("Item Updated", $"'{item.ProductName}' saved successfully.");
@@ -586,6 +620,7 @@ namespace SihyuPOSPayroll.ViewModels
                 CategoryName = src.CategoryName,
                 Quantity     = src.Quantity,
                 Cost         = src.Cost,
+                Supplier     = src.Supplier,
                 Price        = src.Price,
                 ExpiryDate   = src.ExpiryDate,
                 ImagePath    = src.ImagePath,

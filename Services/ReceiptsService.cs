@@ -2,6 +2,7 @@
 using Microsoft.Data.Sqlite;
 using SihyuPOSPayroll.Data;
 using SihyuPOSPayroll.Models;
+using SihyuPOSPayroll.Helpers;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -22,7 +23,7 @@ namespace SihyuPOSPayroll.Services
     {
         // —— Read ———————————————————————————————————————————————————————————————
 
-        public static List<ReceiptsModel> GetAllReceipts(string? searchTerm = null, int? limit = null, DateTime? from = null, DateTime? toExclusive = null)
+        public static List<ReceiptsModel> GetAllReceipts(string? searchTerm = null, int? limit = null, DateTime? from = null, DateTime? toExclusive = null, bool includeVoided = false)
         {
             var receipts = new List<ReceiptsModel>();
             try
@@ -40,7 +41,12 @@ namespace SihyuPOSPayroll.Services
                             strftime('%m/%d/%Y %H:%M', o.created_at),
                             '—'
                         )                                                AS Date,
-                        r.amount_paid                                    AS Amount
+                        r.amount_paid                                    AS Amount,
+                        r.status                                          AS Status,
+                        r.void_reason                                     AS VoidReason,
+                        r.voided_at                                       AS VoidedAt,
+                        r.voided_by_user_id                               AS VoidedByUserId,
+                        r.refund_amount                                   AS RefundAmount
                     FROM   receipts r
                     LEFT JOIN orders o ON r.order_id = o.id";
 
@@ -53,6 +59,8 @@ namespace SihyuPOSPayroll.Services
                     filters.Add("COALESCE(r.issued_at, o.created_at) >= @from");
                 if (toExclusive.HasValue)
                     filters.Add("COALESCE(r.issued_at, o.created_at) < @toExclusive");
+                if (!includeVoided)
+                    filters.Add("COALESCE(r.status, 'Active') = 'Active'");
                 if (filters.Count > 0)
                     sql += " WHERE " + string.Join(" AND ", filters);
 
@@ -96,7 +104,12 @@ namespace SihyuPOSPayroll.Services
                             strftime('%m/%d/%Y %H:%M', o.created_at),
                             '—'
                         )                                     AS Date,
-                        r.amount_paid                         AS Amount
+                        r.amount_paid                         AS Amount,
+                        r.status                               AS Status,
+                        r.void_reason                          AS VoidReason,
+                        r.voided_at                            AS VoidedAt,
+                        r.voided_by_user_id                    AS VoidedByUserId,
+                        r.refund_amount                        AS RefundAmount
                     FROM   receipts r
                     LEFT JOIN orders o ON r.order_id = o.id
                     WHERE  r.id = @id
@@ -128,7 +141,12 @@ namespace SihyuPOSPayroll.Services
                             strftime('%m/%d/%Y %H:%M', o.created_at),
                             '—'
                         )                                     AS Date,
-                        r.amount_paid                         AS Amount
+                        r.amount_paid                         AS Amount,
+                        r.status                               AS Status,
+                        r.void_reason                          AS VoidReason,
+                        r.voided_at                            AS VoidedAt,
+                        r.voided_by_user_id                    AS VoidedByUserId,
+                        r.refund_amount                        AS RefundAmount
                     FROM   receipts r
                     LEFT JOIN orders o ON r.order_id = o.id
                     WHERE  r.order_id = @oid
@@ -195,6 +213,9 @@ namespace SihyuPOSPayroll.Services
 
         public static void Delete(int id)
         {
+            if (!Session.IsAdmin)
+                throw new UnauthorizedAccessException("Only an administrator can delete receipts.");
+
             try
             {
                 using var conn = SqliteConnectionFactory.CreateOpenConnection();
@@ -209,8 +230,131 @@ namespace SihyuPOSPayroll.Services
             }
         }
 
+        public static bool CanManageReceipts()
+        {
+            if (!Session.IsLoggedIn) return false;
+            if (Session.IsAdmin) return true;
+            return new RoleService().GetModulesForRole(Session.CurrentUserRole)
+                .Contains("Receipts", StringComparer.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// Voids a receipt without deleting history, reverses the order's stock,
+        /// reverses cash reconciliation, and records the actor and reason.
+        /// </summary>
+        public static void VoidOrRefund(int receiptId, string reason)
+        {
+            if (!CanManageReceipts())
+                throw new UnauthorizedAccessException("Your role does not have Receipts access.");
+            if (string.IsNullOrWhiteSpace(reason) || reason.Trim().Length < 3)
+                throw new ArgumentException("A void/refund reason is required.", nameof(reason));
+
+            using var conn = SqliteConnectionFactory.CreateOpenConnection();
+            using var tx = conn.BeginTransaction();
+            try
+            {
+                int orderId;
+                decimal amount;
+                string status;
+                string paymentMethod;
+                decimal cashReceived;
+                decimal changeAmount;
+                OrderType orderType;
+                using (var cmd = conn.CreateCommand())
+                {
+                    cmd.Transaction = tx;
+                    cmd.CommandText = @"
+                        SELECT r.order_id, r.amount_paid, COALESCE(r.status,'Active'),
+                               COALESCE(o.payment_method,'Cash'), COALESCE(o.cash_received,0),
+                               COALESCE(o.change_amount,0), COALESCE(o.order_type,'NotApplicable')
+                        FROM receipts r LEFT JOIN orders o ON o.id=r.order_id
+                        WHERE r.id=@id LIMIT 1;";
+                    cmd.Parameters.AddWithValue("@id", receiptId);
+                    using var reader = cmd.ExecuteReader();
+                    if (!reader.Read()) throw new InvalidOperationException("Receipt was not found.");
+                    orderId = reader.GetInt32(0);
+                    amount = Convert.ToDecimal(reader.GetValue(1));
+                    status = reader.GetString(2);
+                    paymentMethod = reader.GetString(3);
+                    cashReceived = Convert.ToDecimal(reader.GetValue(4));
+                    changeAmount = Convert.ToDecimal(reader.GetValue(5));
+                    Enum.TryParse(reader.GetString(6), true, out orderType);
+                }
+
+                if (!string.Equals(status, "Active", StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("This receipt has already been voided/refunded.");
+
+                var items = new OrderService().GetOrderItems(orderId);
+                new ReversalEngine().ApplyWithinTransaction(conn, tx, items, orderType);
+
+                using (var update = conn.CreateCommand())
+                {
+                    update.Transaction = tx;
+                    update.CommandText = @"
+                        UPDATE receipts SET status='Voided', void_reason=@reason,
+                            voided_by_user_id=@userId, voided_at=datetime('now'), refund_amount=@amount
+                        WHERE id=@id AND COALESCE(status,'Active')='Active';";
+                    update.Parameters.AddWithValue("@reason", reason.Trim());
+                    update.Parameters.AddWithValue("@userId", Session.CurrentUserId);
+                    update.Parameters.AddWithValue("@amount", (double)amount);
+                    update.Parameters.AddWithValue("@id", receiptId);
+                    if (update.ExecuteNonQuery() != 1)
+                        throw new InvalidOperationException("Receipt was already voided/refunded.");
+                }
+
+                using (var order = conn.CreateCommand())
+                {
+                    order.Transaction = tx;
+                    order.CommandText = "UPDATE orders SET payment_status='Voided', order_status='Cancelled' WHERE id=@id;";
+                    order.Parameters.AddWithValue("@id", orderId);
+                    order.ExecuteNonQuery();
+                }
+
+                using (var recon = conn.CreateCommand())
+                {
+                    recon.Transaction = tx;
+                    recon.CommandText = @"
+                        INSERT INTO cash_reconciliation
+                            (order_id, payment_method, sale_amount, cash_received, change_amount, remarks)
+                        VALUES (@orderId, @method, @amount, @cash, @change, @remarks);";
+                    recon.Parameters.AddWithValue("@orderId", orderId);
+                    recon.Parameters.AddWithValue("@method", paymentMethod);
+                    recon.Parameters.AddWithValue("@amount", (double)-amount);
+                    recon.Parameters.AddWithValue("@cash", (double)(paymentMethod.Equals("Cash", StringComparison.OrdinalIgnoreCase) ? -cashReceived : 0m));
+                    recon.Parameters.AddWithValue("@change", (double)(paymentMethod.Equals("Cash", StringComparison.OrdinalIgnoreCase) ? -changeAmount : 0m));
+                    recon.Parameters.AddWithValue("@remarks", "Receipt void/refund: " + reason.Trim());
+                    recon.ExecuteNonQuery();
+                }
+
+                using (var audit = conn.CreateCommand())
+                {
+                    audit.Transaction = tx;
+                    audit.CommandText = @"
+                        INSERT INTO audit_logs
+                            (user_id, action_type, entity_type, entity_id, old_value, new_value, description)
+                        VALUES (@userId, 'VOID_REFUND', 'Receipt', @id, @oldValue, @newValue, @description);";
+                    audit.Parameters.AddWithValue("@userId", Session.CurrentUserId);
+                    audit.Parameters.AddWithValue("@id", receiptId);
+                    audit.Parameters.AddWithValue("@oldValue", "Active");
+                    audit.Parameters.AddWithValue("@newValue", "Voided");
+                    audit.Parameters.AddWithValue("@description", reason.Trim());
+                    audit.ExecuteNonQuery();
+                }
+
+                tx.Commit();
+            }
+            catch
+            {
+                tx.Rollback();
+                throw;
+            }
+        }
+
         public static void DeleteByOrderId(int orderId)
         {
+            if (!Session.IsAdmin)
+                throw new UnauthorizedAccessException("Only an administrator can delete receipts.");
+
             try
             {
                 using var conn = SqliteConnectionFactory.CreateOpenConnection();
@@ -354,7 +498,12 @@ namespace SihyuPOSPayroll.Services
                                 strftime('%m/%d/%Y %H:%M', o.created_at),
                                 '—'
                             )                                     AS Date,
-                            r.amount_paid                         AS Amount
+                            r.amount_paid                         AS Amount,
+                            r.status                               AS Status,
+                            r.void_reason                          AS VoidReason,
+                            r.voided_at                            AS VoidedAt,
+                            r.voided_by_user_id                    AS VoidedByUserId,
+                            r.refund_amount                        AS RefundAmount
                         FROM   receipts r
                         LEFT JOIN orders o ON o.id = r.order_id
                         WHERE  r.id = @rid
@@ -431,6 +580,11 @@ namespace SihyuPOSPayroll.Services
             TableNumber = ReadTableNumber(r, "TableNumber"),
             Date        = r.IsDBNull(r.GetOrdinal("Date")) ? string.Empty : r.GetString(r.GetOrdinal("Date")),
             Amount      = r.IsDBNull(r.GetOrdinal("Amount")) ? 0m : Convert.ToDecimal(r.GetValue(r.GetOrdinal("Amount"))),
+            Status      = r.IsDBNull(r.GetOrdinal("Status")) ? "Active" : r.GetString(r.GetOrdinal("Status")),
+            VoidReason  = r.IsDBNull(r.GetOrdinal("VoidReason")) ? string.Empty : r.GetString(r.GetOrdinal("VoidReason")),
+            VoidedAt    = r.IsDBNull(r.GetOrdinal("VoidedAt")) ? null : DateTime.TryParse(r.GetString(r.GetOrdinal("VoidedAt")), out var voidedAt) ? voidedAt : null,
+            VoidedByUserId = r.IsDBNull(r.GetOrdinal("VoidedByUserId")) ? null : r.GetInt32(r.GetOrdinal("VoidedByUserId")),
+            RefundAmount = r.IsDBNull(r.GetOrdinal("RefundAmount")) ? 0m : Convert.ToDecimal(r.GetValue(r.GetOrdinal("RefundAmount"))),
         };
 
         private static string? ReadTableNumber(IDataRecord r, string col)

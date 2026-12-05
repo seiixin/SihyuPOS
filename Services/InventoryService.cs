@@ -192,7 +192,16 @@ namespace SihyuPOSPayroll.Services
                         (@barcode, @productName, @categoryName, @quantity, @cost, @price, @expiryDate, @imagePath);";
 
                 BindItemParams(cmd, item);
-                return cmd.ExecuteNonQuery() > 0;
+                bool created = cmd.ExecuteNonQuery() > 0;
+                if (created)
+                {
+                    using var idCmd = conn.CreateCommand();
+                    idCmd.CommandText = "SELECT last_insert_rowid();";
+                    int id = Convert.ToInt32(idCmd.ExecuteScalar());
+                    RecordMovement(conn, id, item.Quantity, item.Quantity, item.Cost,
+                        "Restock", item.Supplier ?? string.Empty, "Initial inventory item");
+                }
+                return created;
             }
             catch (Exception ex)
             {
@@ -208,6 +217,9 @@ namespace SihyuPOSPayroll.Services
         /// Returns the new quantity, or -1 on failure.
         /// </summary>
         public int IncrementItemQuantity(int itemId, int delta = 1)
+            => IncrementItemQuantity(itemId, delta, string.Empty, "Quick stock adjustment");
+
+        public int IncrementItemQuantity(int itemId, int delta, string supplier, string remarks)
         {
             try
             {
@@ -240,7 +252,19 @@ namespace SihyuPOSPayroll.Services
                 selectCmd.CommandText = "SELECT Quantity FROM inventory_items WHERE Id = @id;";
                 selectCmd.Parameters.AddWithValue("@id", itemId);
                 var result = selectCmd.ExecuteScalar();
-                return result is null ? -1 : Convert.ToInt32(result);
+                if (result is null) return -1;
+                int newQuantity = Convert.ToInt32(result);
+                using var detailCmd = conn.CreateCommand();
+                detailCmd.CommandText = "SELECT ProductName, Cost FROM inventory_items WHERE Id = @id;";
+                detailCmd.Parameters.AddWithValue("@id", itemId);
+                using var reader = detailCmd.ExecuteReader();
+                if (!reader.Read()) return -1;
+                string productName = reader.GetString(0);
+                decimal cost = Convert.ToDecimal(reader.GetValue(1));
+                reader.Close();
+                RecordMovement(conn, itemId, delta, newQuantity, cost,
+                    delta >= 0 ? "Restock" : "Adjustment", supplier, remarks);
+                return newQuantity;
             }
             catch (Exception ex)
             {
@@ -255,6 +279,15 @@ namespace SihyuPOSPayroll.Services
             try
             {
                 using var conn = SqliteConnectionFactory.CreateOpenConnection();
+                int previousQuantity;
+                using (var oldCmd = conn.CreateCommand())
+                {
+                    oldCmd.CommandText = "SELECT Quantity FROM inventory_items WHERE Id = @id;";
+                    oldCmd.Parameters.AddWithValue("@id", item.Id);
+                    var old = oldCmd.ExecuteScalar();
+                    if (old == null) return false;
+                    previousQuantity = Convert.ToInt32(old);
+                }
                 using var cmd  = conn.CreateCommand();
                 cmd.CommandText = @"
                     UPDATE inventory_items SET
@@ -271,13 +304,81 @@ namespace SihyuPOSPayroll.Services
 
                 BindItemParams(cmd, item);
                 cmd.Parameters.AddWithValue("@id", item.Id);
-                return cmd.ExecuteNonQuery() > 0;
+                bool updated = cmd.ExecuteNonQuery() > 0;
+                if (updated && item.Quantity != previousQuantity)
+                    RecordMovement(conn, item.Id, item.Quantity - previousQuantity, item.Quantity,
+                        item.Cost, item.Quantity > previousQuantity ? "Restock" : "Adjustment",
+                        item.Supplier ?? string.Empty, "Manual inventory update");
+                return updated;
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[InventoryService] UpdateItem: {ex.Message}");
                 return false;
             }
+        }
+
+        public List<InventoryMovementModel> GetMovementHistory(int? itemId = null, int? limit = 500)
+        {
+            var result = new List<InventoryMovementModel>();
+            using var conn = SqliteConnectionFactory.CreateOpenConnection();
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = @"
+                SELECT m.Id, m.InventoryItemId, i.ProductName, m.QuantityDelta,
+                       m.QuantityAfter, m.UnitCost, m.TotalCost, m.MovementType,
+                       m.Supplier, m.Remarks, m.RecordedAt
+                FROM inventory_movements m
+                LEFT JOIN inventory_items i ON i.Id = m.InventoryItemId
+                WHERE (@itemId IS NULL OR m.InventoryItemId = @itemId)
+                ORDER BY m.RecordedAt DESC, m.Id DESC LIMIT @limit;";
+            cmd.Parameters.AddWithValue("@itemId", itemId.HasValue ? (object)itemId.Value : DBNull.Value);
+            cmd.Parameters.AddWithValue("@limit", limit.GetValueOrDefault(500));
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read())
+                result.Add(new InventoryMovementModel
+                {
+                    Id = reader.GetInt32(0), InventoryItemId = reader.GetInt32(1),
+                    ProductName = reader.IsDBNull(2) ? string.Empty : reader.GetString(2),
+                    QuantityDelta = reader.GetInt32(3), QuantityAfter = reader.GetInt32(4),
+                    UnitCost = Convert.ToDecimal(reader.GetValue(5)), TotalCost = Convert.ToDecimal(reader.GetValue(6)),
+                    MovementType = reader.GetString(7), Supplier = reader.GetString(8), Remarks = reader.GetString(9),
+                    RecordedAt = DateTime.TryParse(reader.GetString(10), out var date) ? date : DateTime.MinValue
+                });
+            return result;
+        }
+
+        public decimal GetTotalRestockCost(DateTime? from = null, DateTime? toExclusive = null)
+        {
+            using var conn = SqliteConnectionFactory.CreateOpenConnection();
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = @"
+                SELECT COALESCE(SUM(TotalCost), 0) FROM inventory_movements
+                WHERE MovementType = 'Restock'
+                  AND (@from IS NULL OR RecordedAt >= @from)
+                  AND (@toExclusive IS NULL OR RecordedAt < @toExclusive);";
+            cmd.Parameters.AddWithValue("@from", from.HasValue ? (object)from.Value.ToString("yyyy-MM-dd HH:mm:ss") : DBNull.Value);
+            cmd.Parameters.AddWithValue("@toExclusive", toExclusive.HasValue ? (object)toExclusive.Value.ToString("yyyy-MM-dd HH:mm:ss") : DBNull.Value);
+            return Convert.ToDecimal(cmd.ExecuteScalar());
+        }
+
+        private static void RecordMovement(SqliteConnection conn, int itemId, int delta, int quantityAfter,
+            decimal unitCost, string type, string supplier, string remarks)
+        {
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = @"
+                INSERT INTO inventory_movements
+                    (InventoryItemId, QuantityDelta, QuantityAfter, UnitCost, TotalCost,
+                     MovementType, Supplier, Remarks)
+                VALUES (@itemId, @delta, @after, @cost, @total, @type, @supplier, @remarks);";
+            cmd.Parameters.AddWithValue("@itemId", itemId);
+            cmd.Parameters.AddWithValue("@delta", delta);
+            cmd.Parameters.AddWithValue("@after", quantityAfter);
+            cmd.Parameters.AddWithValue("@cost", (double)unitCost);
+            cmd.Parameters.AddWithValue("@total", (double)(delta > 0 ? delta * unitCost : 0m));
+            cmd.Parameters.AddWithValue("@type", type);
+            cmd.Parameters.AddWithValue("@supplier", supplier ?? string.Empty);
+            cmd.Parameters.AddWithValue("@remarks", remarks ?? string.Empty);
+            cmd.ExecuteNonQuery();
         }
 
         // ── Delete ─────────────────────────────────────────────────────────────

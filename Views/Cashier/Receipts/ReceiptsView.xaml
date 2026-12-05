@@ -148,6 +148,7 @@
                 <DataGridTextColumn Header="Amount"
                                     Binding="{Binding Amount, StringFormat=\{0:0.##\}}"
                                     Width="1.2*"/>
+                <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="1.1*"/>
 
                 <DataGridTemplateColumn Header="Actions" Width="Auto" MinWidth="90">
                     <DataGridTemplateColumn.CellTemplate>
@@ -160,6 +161,15 @@
                                         Background="#F59E0B"
                                         Foreground="White"
                                         Padding="12,6"
+                                        BorderThickness="0"
+                                        Cursor="Hand"/>
+                                <Button Content="Void / Refund"
+                                        Command="{Binding DataContext.VoidCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}"
+                                        Background="#B91C1C"
+                                        Foreground="White"
+                                        Padding="10,6"
+                                        Margin="6,0,0,0"
                                         BorderThickness="0"
                                         Cursor="Hand"/>
                             </StackPanel>

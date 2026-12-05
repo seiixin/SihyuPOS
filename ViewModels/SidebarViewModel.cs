@@ -12,6 +12,7 @@ using SihyuPOSPayroll.Models;
 using SihyuPOSPayroll.Services;
 using SihyuPOSPayroll.Views.Admin.Attendance;
 using SihyuPOSPayroll.Views.Admin.Categories;
+using SihyuPOSPayroll.Views.Admin.Database;
 using SihyuPOSPayroll.Views.Admin.Dashboard;
 using SihyuPOSPayroll.Views.Admin.Employees;
 using SihyuPOSPayroll.Views.Admin.Inventory;
@@ -268,6 +269,7 @@ namespace SihyuPOSPayroll.ViewModels
             ("Employees",        "\uE716", "ADMIN TOOLS",    "Employees"),
             ("Positions",        "\uE821", "ADMIN TOOLS",    "Positions"),
             ("Payroll",          "\uE8C7", "ADMIN TOOLS",    "Payroll"),
+            ("Database",         "\uE9F9", "ADMIN TOOLS",    "Database"),
 
             // MY TOOLS — self-service items visible to all roles (including Employee)
             ("Attendance",       "\uE7EF", "MY TOOLS",       "Attendance"),
@@ -312,6 +314,7 @@ namespace SihyuPOSPayroll.ViewModels
 
             foreach (var (label, icon, group, moduleKey) in AllModuleItems)
             {
+                if (moduleKey == "Database" && !IsAdmin) continue;
                 if (!granted.Contains(moduleKey)) continue;
 
                 if (!groupMap.TryGetValue(group, out var g))
@@ -373,6 +376,7 @@ namespace SihyuPOSPayroll.ViewModels
                     Views.Admin.Permissions.Permissions => "Permissions",
                     Inventory                           => "Inventory",
                     Views.Admin.Categories.CategoriesView => "Categories",
+                    Views.Admin.Database.Database       => "Database",
                     Receipts                            => "Receipts",
                     Views.Cashier.POS.POSView           => "POS",
                     _                                   => string.Empty,
@@ -403,6 +407,7 @@ namespace SihyuPOSPayroll.ViewModels
             "Positions"       => "Positions",
             "Inventory"       => "Inventory",
             "Categories"      => "Categories",
+            "Database"        => "Database",
             "Orders"          => "Orders",
             "Receipts"        => "Receipts",
             "POS"             => "POS",
@@ -449,6 +454,7 @@ namespace SihyuPOSPayroll.ViewModels
             if (granted.Contains("Receipts"))      { CurrentView = new Receipts();    return; }
             if (granted.Contains("Users"))         { CurrentView = new Views.Admin.Users.Users(); return; }
             if (granted.Contains("Employees"))     { CurrentView = new Employees();   return; }
+            if (IsAdmin && granted.Contains("Database")) { CurrentView = new Database(); return; }
 
             CurrentView = new UserControl();  // fallback – no modules granted
         }
@@ -483,6 +489,10 @@ namespace SihyuPOSPayroll.ViewModels
 
                 case "categories":
                     CurrentView = new Views.Admin.Categories.CategoriesView();
+                    break;
+
+                case "database":
+                    if (IsAdmin) CurrentView = new Database();
                     break;
 
                 case "receipts":

@@ -33,7 +33,7 @@ VALUES ('System Administrator', 'Manager', NOW());
 SET @admin_employee_id = LAST_INSERT_ID();
 
 INSERT INTO users (email, password, role, employee_id, is_active, created_at)
-VALUES ('admin@sihyupos.com', '$2a$11$Ws6Dzp3.zhT/bN4TIBDmjOGwXfbE4cLiHdyYwUJE3eB6961nXfnUO', 'Admin', @admin_employee_id, 1, NOW());
+VALUES ('admin@sariquick.com', '$2a$11$Ws6Dzp3.zhT/bN4TIBDmjOGwXfbE4cLiHdyYwUJE3eB6961nXfnUO', 'Admin', @admin_employee_id, 1, NOW());
 
 -- 5. Seed employee user (password is "employee123")
 INSERT INTO employees (full_name, position, created_at) 
@@ -42,7 +42,7 @@ VALUES ('Juan Dela Cruz', 'Waiter', NOW());
 SET @employee_employee_id = LAST_INSERT_ID();
 
 INSERT INTO users (email, password, role, employee_id, is_active, created_at)
-VALUES ('employee@sihyupos.com', '$2a$11$9.zGCmwnQAbTADR0feBYbuP2x19p0OFkkgBuaXMhwMvzHalyUp.4C', 'Employee', @employee_employee_id, 1, NOW());
+VALUES ('employee@sariquick.com', '$2a$11$9.zGCmwnQAbTADR0feBYbuP2x19p0OFkkgBuaXMhwMvzHalyUp.4C', 'Employee', @employee_employee_id, 1, NOW());
 
 -- 6. Seed cashier user (password is "cashier123")
 INSERT INTO employees (full_name, position, created_at) 
@@ -51,4 +51,4 @@ VALUES ('Maria Santos', 'Cashier', NOW());
 SET @cashier_employee_id = LAST_INSERT_ID();
 
 INSERT INTO users (email, password, role, employee_id, is_active, created_at)
-VALUES ('cashier@sihyupos.com', '$2a$11$U.lwpwNFkrZMJ8i0213IuucgYzklEb0BNJSUpiF76Ulr73D6hUiqK', 'Cashier', @cashier_employee_id, 1, NOW());
+VALUES ('cashier@sariquick.com', '$2a$11$U.lwpwNFkrZMJ8i0213IuucgYzklEb0BNJSUpiF76Ulr73D6hUiqK', 'Cashier', @cashier_employee_id, 1, NOW());

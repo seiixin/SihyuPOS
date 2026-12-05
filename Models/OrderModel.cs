@@ -27,6 +27,10 @@ namespace SihyuPOSPayroll.Models
         public string? TableNumber { get; set; }
         public decimal TotalAmount { get; set; }
         public PaymentStatus PaymentStatus { get; set; } = PaymentStatus.Unpaid;
+        public string PaymentMethod { get; set; } = "Cash";
+        public decimal CashReceived { get; set; }
+        public decimal ChangeAmount { get; set; }
+        public string PaymentRemarks { get; set; } = string.Empty;
         public DateTime CreatedAt { get; set; }
         public int? CashRegisterId { get; set; }
         public OrderStatus OrderStatus { get; set; } = OrderStatus.Pending;

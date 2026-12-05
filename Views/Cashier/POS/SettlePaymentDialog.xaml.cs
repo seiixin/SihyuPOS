@@ -93,7 +93,42 @@ namespace SihyuPOSPayroll.Views.Cashier.POS
         }
 
         // ── Payment method radio ──────────────────────────────────────────────
-        private void PayMethod_Checked(object sender, RoutedEventArgs e) { }
+        private void PayMethod_Checked(object sender, RoutedEventArgs e)
+        {
+            // RadioButton.Checked can fire while InitializeComponent is still
+            // constructing the dialog. At that point CashReceivedBox may not
+            // exist yet, so do not run any calculation until initialization is
+            // complete.
+            if (!_initialized) return;
+
+            if (CustomerNameBox != null)
+                CustomerNameBox.Visibility = SelectedPaymentMethod() == "Credit"
+                    ? Visibility.Visible : Visibility.Collapsed;
+            ApplyPaymentMethodDefaults();
+            RefreshChange(ParseCashReceived());
+        }
+
+        private void ApplyPaymentMethodDefaults()
+        {
+            var method = SelectedPaymentMethod();
+            var isCash = method == "Cash";
+
+            // Cash requires manual tender entry. GCash, Online Banking, and
+            // Credit are automatically settled at the exact order total.
+            CashReceivedBox.IsReadOnly = !isCash;
+            if (!isCash)
+            {
+                CashReceivedBox.Text = _total.ToString("0.00", CultureInfo.InvariantCulture);
+                _numpadBuffer = CashReceivedBox.Text;
+                NumpadDisplay.Text = _numpadBuffer;
+            }
+            else
+            {
+                CashReceivedBox.Text = "0";
+                _numpadBuffer = "0";
+                NumpadDisplay.Text = "0";
+            }
+        }
 
         private string SelectedPaymentMethod()
         {
@@ -122,6 +157,12 @@ namespace SihyuPOSPayroll.Views.Cashier.POS
         {
             if (!_initialized) return;
 
+            if (SelectedPaymentMethod() != "Cash")
+            {
+                RefreshChange(_total);
+                return;
+            }
+
             if (!decimal.TryParse(CashReceivedBox.Text,
                     NumberStyles.Number, CultureInfo.InvariantCulture, out decimal cash))
                 cash = 0m;
@@ -138,6 +179,15 @@ namespace SihyuPOSPayroll.Views.Cashier.POS
         {
             if (!_initialized) return;
 
+            if (SelectedPaymentMethod() != "Cash")
+            {
+                ChangeText.Text = "₱0.00";
+                InsufficientWarning.Visibility = Visibility.Collapsed;
+                SaveBtn.IsEnabled = true;
+                PrintBtn.IsEnabled = true;
+                return;
+            }
+
             decimal change    = cashReceived - _total;
             bool    sufficient = cashReceived >= _total;
 
@@ -151,6 +201,13 @@ namespace SihyuPOSPayroll.Views.Cashier.POS
             InsufficientWarning.Visibility = sufficient ? Visibility.Collapsed : Visibility.Visible;
             SaveBtn.IsEnabled              = sufficient;
             PrintBtn.IsEnabled             = sufficient;
+        }
+
+        private decimal ParseCashReceived()
+        {
+            var text = CashReceivedBox?.Text;
+            return decimal.TryParse(text, NumberStyles.Number,
+                CultureInfo.InvariantCulture, out var cash) ? cash : 0m;
         }
 
         // ── Numpad ────────────────────────────────────────────────────────────
@@ -208,11 +265,24 @@ namespace SihyuPOSPayroll.Views.Cashier.POS
 
         private void Close(bool printReceipt)
         {
+            var paymentMethod = SelectedPaymentMethod();
             if (!decimal.TryParse(CashReceivedBox.Text,
                     NumberStyles.Number, CultureInfo.InvariantCulture, out decimal cash))
                 cash = _total;
 
-            if (cash < _total)
+            if (paymentMethod == "Credit")
+                cash = 0m;
+            else if (paymentMethod != "Cash")
+                cash = _total;
+
+            if (paymentMethod == "Credit" && string.IsNullOrWhiteSpace(CustomerNameBox.Text))
+            {
+                MessageBox.Show("Enter the customer's name for a credit sale.", "Credit Sale", MessageBoxButton.OK, MessageBoxImage.Warning);
+                CustomerNameBox.Focus();
+                return;
+            }
+
+            if (paymentMethod == "Cash" && cash < _total)
             {
                 InsufficientWarning.Visibility = Visibility.Visible;
                 return;
@@ -220,7 +290,8 @@ namespace SihyuPOSPayroll.Views.Cashier.POS
 
             var result = new SettlePaymentResult
             {
-                PaymentMethod = SelectedPaymentMethod(),
+                PaymentMethod = paymentMethod,
+                CustomerName = CustomerNameBox.Text.Trim(),
                 Total         = _total,
                 CashReceived  = cash,
                 Remarks       = RemarksBox.Text.Trim(),

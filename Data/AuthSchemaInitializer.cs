@@ -39,6 +39,7 @@ namespace SihyuPOSPayroll.Data
             {
                 using var conn = SqliteConnectionFactory.CreateOpenConnection();
                 CreateTables(conn);
+                MigrateDefaultBrandingAndAdminEmail(conn);
                 SeedRoles(conn);
                 SeedDefaultAdmin(conn);
                 SeedDefaultTestUsers(conn);
@@ -69,6 +70,149 @@ namespace SihyuPOSPayroll.Data
             MigrateOrderTypeColumn(conn);
             MigrateRolePermissionsTable(conn);
             MigrateAttendanceDropUnique(conn);
+            MigratePaymentAndReconciliationSchema(conn);
+            MigrateReceiptVoidSchema(conn);
+            ExecuteSql(conn, @"
+                CREATE TABLE IF NOT EXISTS inventory_movements (
+                    Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    InventoryItemId INTEGER NOT NULL,
+                    QuantityDelta INTEGER NOT NULL,
+                    QuantityAfter INTEGER NOT NULL,
+                    UnitCost REAL NOT NULL DEFAULT 0,
+                    TotalCost REAL NOT NULL DEFAULT 0,
+                    MovementType TEXT NOT NULL DEFAULT 'Adjustment',
+                    Supplier TEXT NOT NULL DEFAULT '',
+                    Remarks TEXT NOT NULL DEFAULT '',
+                    RecordedAt TEXT NOT NULL DEFAULT (datetime('now')),
+                    FOREIGN KEY (InventoryItemId) REFERENCES inventory_items(Id) ON DELETE CASCADE
+                );
+                CREATE INDEX IF NOT EXISTS idx_inv_mov_item ON inventory_movements(InventoryItemId);
+                CREATE INDEX IF NOT EXISTS idx_inv_mov_date ON inventory_movements(RecordedAt);
+                CREATE INDEX IF NOT EXISTS idx_inv_mov_type ON inventory_movements(MovementType);
+            ", "Inventory movements");
+            ExecuteSql(conn, @"
+                CREATE TABLE IF NOT EXISTS customers (
+                    Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    Name TEXT NOT NULL,
+                    Phone TEXT NOT NULL DEFAULT '',
+                    CreditLimit REAL NOT NULL DEFAULT 0,
+                    CreatedAt TEXT NOT NULL DEFAULT (datetime('now'))
+                );
+                CREATE TABLE IF NOT EXISTS customer_ledger (
+                    Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    CustomerId INTEGER NOT NULL,
+                    OrderId INTEGER,
+                    EntryType TEXT NOT NULL,
+                    Amount REAL NOT NULL,
+                    Remarks TEXT NOT NULL DEFAULT '',
+                    RecordedAt TEXT NOT NULL DEFAULT (datetime('now')),
+                    FOREIGN KEY (CustomerId) REFERENCES customers(Id) ON DELETE CASCADE,
+                    FOREIGN KEY (OrderId) REFERENCES orders(Id) ON DELETE SET NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_customer_ledger_customer ON customer_ledger(CustomerId);
+                CREATE TABLE IF NOT EXISTS cash_sessions (
+                    Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    OpenedAt TEXT NOT NULL DEFAULT (datetime('now')),
+                    OpeningCash REAL NOT NULL,
+                    ExpectedCash REAL,
+                    CountedCash REAL,
+                    ClosedAt TEXT,
+                    Remarks TEXT NOT NULL DEFAULT ''
+                );
+                CREATE UNIQUE INDEX IF NOT EXISTS idx_one_open_cash_session
+                    ON cash_sessions(ClosedAt) WHERE ClosedAt IS NULL;
+            ", "Customers and cash sessions");
+        }
+
+        /// <summary>
+        /// Updates only the application's original defaults. User-customized store
+        /// names and existing accounts with the new email are left untouched.
+        /// </summary>
+        private static void MigrateDefaultBrandingAndAdminEmail(SqliteConnection conn)
+        {
+            using (var cmd = conn.CreateCommand())
+            {
+                cmd.CommandText = @"
+                    UPDATE users
+                    SET email = 'admin@sariquick.com'
+                    WHERE email = 'admin@sihyupos.com'
+                      AND NOT EXISTS (
+                          SELECT 1 FROM users WHERE email = 'admin@sariquick.com'
+                      );
+
+                    UPDATE SystemSettings
+                    SET SettingValue = 'SariQuick'
+                    WHERE SettingKey = 'StoreName'
+                      AND SettingValue = 'SihyuPOS';";
+                cmd.ExecuteNonQuery();
+            }
+        }
+
+        private static void MigratePaymentAndReconciliationSchema(SqliteConnection conn)
+        {
+            AddColumnIfMissing(conn, "orders", "payment_method", "TEXT NOT NULL DEFAULT 'Cash'");
+            AddColumnIfMissing(conn, "orders", "cash_received", "REAL NOT NULL DEFAULT 0");
+            AddColumnIfMissing(conn, "orders", "change_amount", "REAL NOT NULL DEFAULT 0");
+            AddColumnIfMissing(conn, "orders", "payment_remarks", "TEXT NOT NULL DEFAULT ''");
+            AddColumnIfMissing(conn, "receipts", "payment_method", "TEXT NOT NULL DEFAULT 'Cash'");
+            AddColumnIfMissing(conn, "receipts", "cash_received", "REAL NOT NULL DEFAULT 0");
+            AddColumnIfMissing(conn, "receipts", "change_amount", "REAL NOT NULL DEFAULT 0");
+
+            ExecuteSql(conn, @"
+                CREATE TABLE IF NOT EXISTS cash_reconciliation (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    order_id INTEGER NOT NULL,
+                    payment_method TEXT NOT NULL,
+                    sale_amount REAL NOT NULL,
+                    cash_received REAL NOT NULL DEFAULT 0,
+                    change_amount REAL NOT NULL DEFAULT 0,
+                    recorded_at TEXT NOT NULL DEFAULT (datetime('now')),
+                    remarks TEXT NOT NULL DEFAULT '',
+                    FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE
+                );
+                CREATE INDEX IF NOT EXISTS idx_cash_recon_recorded ON cash_reconciliation(recorded_at);
+                CREATE INDEX IF NOT EXISTS idx_cash_recon_method ON cash_reconciliation(payment_method);
+            ", "Payment reconciliation");
+        }
+
+        private static void MigrateReceiptVoidSchema(SqliteConnection conn)
+        {
+            AddColumnIfMissing(conn, "receipts", "status", "TEXT NOT NULL DEFAULT 'Active'");
+            AddColumnIfMissing(conn, "receipts", "void_reason", "TEXT NOT NULL DEFAULT ''");
+            AddColumnIfMissing(conn, "receipts", "voided_by_user_id", "INTEGER");
+            AddColumnIfMissing(conn, "receipts", "voided_at", "TEXT");
+            AddColumnIfMissing(conn, "receipts", "refund_amount", "REAL NOT NULL DEFAULT 0");
+
+            ExecuteSql(conn, @"
+                CREATE INDEX IF NOT EXISTS idx_rec_status ON receipts(status);
+                CREATE TABLE IF NOT EXISTS audit_logs (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id INTEGER,
+                    action_type TEXT NOT NULL,
+                    entity_type TEXT NOT NULL,
+                    entity_id INTEGER,
+                    old_value TEXT NOT NULL DEFAULT '',
+                    new_value TEXT NOT NULL DEFAULT '',
+                    description TEXT NOT NULL DEFAULT '',
+                    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+                );
+                CREATE INDEX IF NOT EXISTS idx_audit_entity ON audit_logs(entity_type, entity_id);
+                CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_logs(created_at);
+            ", "Receipt void/refund and audit schema");
+        }
+
+        private static void AddColumnIfMissing(SqliteConnection conn, string table, string column, string definition)
+        {
+            using var check = conn.CreateCommand();
+            check.CommandText = $"PRAGMA table_info({table});";
+            using var reader = check.ExecuteReader();
+            while (reader.Read())
+                if (string.Equals(reader.GetString(1), column, StringComparison.OrdinalIgnoreCase))
+                    return;
+
+            using var alter = conn.CreateCommand();
+            alter.CommandText = $"ALTER TABLE {table} ADD COLUMN {column} {definition};";
+            alter.ExecuteNonQuery();
         }
 
         private static void ExecuteSql(SqliteConnection conn, string sql, string label)
@@ -355,6 +499,11 @@ namespace SihyuPOSPayroll.Data
                 order_id    INTEGER NOT NULL,
                 amount_paid REAL    NOT NULL,
                 issued_at   TEXT    NOT NULL DEFAULT (datetime('now')),
+                status      TEXT    NOT NULL DEFAULT 'Active',
+                void_reason TEXT    NOT NULL DEFAULT '',
+                voided_by_user_id INTEGER,
+                voided_at   TEXT,
+                refund_amount REAL NOT NULL DEFAULT 0,
                 FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE
             );
 
@@ -613,7 +762,7 @@ namespace SihyuPOSPayroll.Data
         /// the last admin left the app with no way to log in. Now also re-seeds
         /// when the table has users but none has role='Admin' and is_active=1.
         ///
-        /// Credentials: admin@sihyupos.com / admin123
+        /// Credentials: admin@sariquick.com / admin123
         /// </summary>
         private static void SeedDefaultAdmin(SqliteConnection conn)
         {
@@ -638,11 +787,11 @@ namespace SihyuPOSPayroll.Data
                        role      = 'Admin',
                        password  = @password
                 WHERE  email = @email;";
-            insertCmd.Parameters.AddWithValue("@email",    "admin@sihyupos.com");
+            insertCmd.Parameters.AddWithValue("@email",    "admin@sariquick.com");
             insertCmd.Parameters.AddWithValue("@password", hash);
             insertCmd.ExecuteNonQuery();
 
-            Debug.WriteLine("[Schema] Default admin seeded/recovered: admin@sihyupos.com");
+            Debug.WriteLine("[Schema] Default admin seeded/recovered: admin@sariquick.com");
         }
 
         /// <summary>Seeds one default Cashier and one default Employee account for testing.</summary>
@@ -650,8 +799,8 @@ namespace SihyuPOSPayroll.Data
         {
             var accounts = new[]
             {
-                (Email: "cashier@sihyupos.com", Password: "cashier123", Role: "Cashier"),
-                (Email: "employee@sihyupos.com", Password: "employee123", Role: "Employee"),
+                (Email: "cashier@sariquick.com", Password: "cashier123", Role: "Cashier"),
+                (Email: "employee@sariquick.com", Password: "employee123", Role: "Employee"),
             };
 
             foreach (var (email, password, role) in accounts)
@@ -715,7 +864,7 @@ namespace SihyuPOSPayroll.Data
             {
                 cmd.CommandText = @"
                     INSERT OR IGNORE INTO SystemSettings (SettingKey, SettingValue)
-                    VALUES ('StoreName', 'SihyuPOS');";
+                    VALUES ('StoreName', 'SariQuick');";
                 cmd.ExecuteNonQuery();
             }
         }

@@ -887,7 +887,11 @@
                                     <!-- Right: filters + buttons -->
                                     <StackPanel Grid.Column="2" Orientation="Horizontal">
                                         <!-- Refresh -->
-                                        <Button Content="Refresh"
+                                <Button Content="Stock History"
+                                        Command="{Binding MovementHistoryCommand}"
+                                        Style="{StaticResource SecondaryButton}"
+                                        Margin="0,0,8,0"/>
+                                <Button Content="Refresh"
                                                 Command="{Binding RefreshCommand}"
                                                 Style="{StaticResource SecondaryButton}"
                                                 Padding="12,0" Height="36"

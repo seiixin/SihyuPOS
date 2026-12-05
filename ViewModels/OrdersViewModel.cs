@@ -197,6 +197,10 @@ namespace SihyuPOSPayroll.ViewModels
             {
                 Id = source.Id,
                 CustomerId = source.CustomerId,
+                PaymentMethod = source.PaymentMethod,
+                CashReceived = source.CashReceived,
+                ChangeAmount = source.ChangeAmount,
+                PaymentRemarks = source.PaymentRemarks,
                 TableNumber = source.TableNumber,
                 TotalAmount = source.TotalAmount,
                 PaymentStatus = source.PaymentStatus,
@@ -370,32 +374,14 @@ namespace SihyuPOSPayroll.ViewModels
                 _orderService.UpdateOrder(order);
 
                 // ── Task 12.1: run DeductionEngine when an order becomes Paid ──
-                if (newStatus == PaymentStatus.Paid)
-                {
-                    var engine = new DeductionEngine();
-
-                    engine.LowStockDetected += alert =>
-                    {
-                        MessageBox.Show(
-                            $"Low Stock Alert: {alert.ProductName} has only {alert.RemainingQuantity} remaining.",
-                            "Low Stock",
-                            MessageBoxButton.OK,
-                            MessageBoxImage.Warning);
-                    };
-
-                    try
-                    {
-                        engine.Apply(order.Id, order.Items, order.OrderType);
-                    }
-                    catch (Exception ex)
-                    {
-                        System.Diagnostics.Debug.WriteLine($"[DeductionEngine] Error: {ex.Message}");
-                    }
-                }
 
                 LoadOrders();
                 // Refresh add-mode picker to reflect availability changes
                 LoadTablesForPicker(currentOrderId: null, includeOccupied: false);
+            }
+            catch (InvalidOperationException ex)
+            {
+                MessageBox.Show(ex.Message, "Insufficient Stock", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
             catch (Exception ex)
             {

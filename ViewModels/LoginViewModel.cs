@@ -4,10 +4,14 @@ using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
 using SihyuPOSPayroll.Helpers;
 using SihyuPOSPayroll.Models;
 using SihyuPOSPayroll.Services;
+using SihyuPOSPayroll.Views.Admin.Users;
 using SihyuPOSPayroll.Views.Layouts;
 
 namespace SihyuPOSPayroll.ViewModels
@@ -118,9 +122,10 @@ namespace SihyuPOSPayroll.ViewModels
 
         private void OpenDashboard(UserModel user, object? loginWindowParam)
         {
+            var sidebarViewModel = new SidebarViewModel(user);
             var mainLayout = new MainLayout
             {
-                DataContext = new SidebarViewModel(user)
+                DataContext = sidebarViewModel
             };
 
             // Load the app logo for the window icon
@@ -160,6 +165,13 @@ namespace SihyuPOSPayroll.ViewModels
 
             window.Show();
 
+            if (AuthService.UsesDefaultAdminCredential(user))
+            {
+                window.Dispatcher.BeginInvoke(
+                    DispatcherPriority.ApplicationIdle,
+                    new Action(() => ShowDefaultAdminSecurityPrompt(window, sidebarViewModel, user)));
+            }
+
             // Close the login window
             if (loginWindowParam is Window loginWindow)
                 loginWindow.Close();
@@ -174,6 +186,74 @@ namespace SihyuPOSPayroll.ViewModels
         }
 
         // ── INotifyPropertyChanged ────────────────────────────────────────────
+
+        private static void ShowDefaultAdminSecurityPrompt(
+            Window dashboardWindow,
+            SidebarViewModel sidebarViewModel,
+            UserModel user)
+        {
+            var prompt = new Window
+            {
+                Title = "Security Recommendation",
+                Owner = dashboardWindow,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                SizeToContent = SizeToContent.WidthAndHeight,
+                ResizeMode = ResizeMode.NoResize,
+                ShowInTaskbar = false,
+                Background = Brushes.White,
+            };
+
+            var root = new StackPanel { Margin = new Thickness(28), MaxWidth = 470 };
+            root.Children.Add(new TextBlock
+            {
+                Text = "Secure your main admin account",
+                FontSize = 21,
+                FontWeight = FontWeights.Bold,
+                Foreground = new SolidColorBrush(Color.FromRgb(21, 128, 61)),
+                Margin = new Thickness(0, 0, 0, 12),
+            });
+            root.Children.Add(new TextBlock
+            {
+                Text = "You are still using a default admin email or password. For security, change both before using SariQuick in production.",
+                TextWrapping = TextWrapping.Wrap,
+                FontSize = 14,
+                Foreground = new SolidColorBrush(Color.FromRgb(55, 65, 81)),
+                Margin = new Thickness(0, 0, 0, 22),
+            });
+
+            var buttons = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                HorizontalAlignment = HorizontalAlignment.Right,
+            };
+            var later = new Button
+            {
+                Content = "Later",
+                MinWidth = 90,
+                Padding = new Thickness(14, 8, 14, 8),
+                Margin = new Thickness(0, 0, 10, 0),
+            };
+            var ok = new Button
+            {
+                Content = "OK",
+                MinWidth = 90,
+                Padding = new Thickness(14, 8, 14, 8),
+                IsDefault = true,
+            };
+            later.Click += (_, _) => prompt.DialogResult = false;
+            ok.Click += (_, _) => prompt.DialogResult = true;
+            buttons.Children.Add(later);
+            buttons.Children.Add(ok);
+            root.Children.Add(buttons);
+            prompt.Content = root;
+
+            if (prompt.ShowDialog() != true)
+                return;
+
+            sidebarViewModel.Navigate("Users");
+            if (sidebarViewModel.CurrentView is Users usersView)
+                usersView.OpenEditUser(user.Id);
+        }
 
         public event PropertyChangedEventHandler? PropertyChanged;
 

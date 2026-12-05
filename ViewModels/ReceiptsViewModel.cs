@@ -70,7 +70,7 @@ namespace SihyuPOSPayroll.ViewModels
         public ICommand ClearSearchCommand { get; }
         public ICommand AddCommand { get; }
         public ICommand EditCommand { get; }
-        public ICommand DeleteCommand { get; }
+        public ICommand VoidCommand { get; }
         public ICommand PrintCommand { get; }
         public ICommand RenameStoreCommand { get; }
 
@@ -83,7 +83,8 @@ namespace SihyuPOSPayroll.ViewModels
 
             AddCommand = new RelayCommand(_ => AddReceipt(), _ => true);
             EditCommand = new RelayCommand(_ => EditReceipt(), _ => Selected != null);
-            DeleteCommand = new RelayCommand(p => DeleteReceipt(p));
+            VoidCommand = new RelayCommand(p => VoidReceipt(p),
+                p => ReceiptsServices.CanManageReceipts() && p is ReceiptsModel receipt && !receipt.IsVoided);
 
             // IMPORTANT: PrintCommand now accepts parameter
             PrintCommand = new RelayCommand(p => PrintReceipt(p));
@@ -128,7 +129,7 @@ namespace SihyuPOSPayroll.ViewModels
                 try { ReceiptsServices.EnsureAllForPaidOrders(); } catch { /* ignore */ }
 
                 GetDateRange(out var from, out var toExclusive);
-                var data = ReceiptsServices.GetAllReceipts(term, null, from, toExclusive);
+                var data = ReceiptsServices.GetAllReceipts(term, null, from, toExclusive, includeVoided: true);
                 Receipts.Clear();
                 foreach (var r in data)
                 {
@@ -189,29 +190,32 @@ namespace SihyuPOSPayroll.ViewModels
             }
         }
 
-        private void DeleteReceipt(object? parameter = null)
+        private void VoidReceipt(object? parameter = null)
         {
+            if (!ReceiptsServices.CanManageReceipts())
+            {
+                MessageBox.Show("Your role does not have Receipts access.", "Access Denied",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
             var target = parameter as ReceiptsModel ?? Selected;
-            if (target == null) return;
+            if (target == null || target.IsVoided) return;
 
-            var confirm = MessageBox.Show(
-                $"Delete receipt #{target.ReceiptId}?",
-                "Confirm Delete",
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Question);
-
-            if (confirm != MessageBoxResult.Yes) return;
+            var dialog = new Views.Dialogs.VoidReceiptDialog
+            {
+                Owner = System.Windows.Application.Current.MainWindow
+            };
+            if (dialog.ShowDialog() != true) return;
 
             try
             {
-                ReceiptsServices.Delete(target.ReceiptId);
-                if (Selected?.ReceiptId == target.ReceiptId) Selected = null;
-                var hit = Receipts.FirstOrDefault(r => r.ReceiptId == target.ReceiptId);
-                if (hit != null) Receipts.Remove(hit);
+                ReceiptsServices.VoidOrRefund(target.ReceiptId, dialog.Reason);
+                LoadReceipts(SearchText);
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Failed to delete receipt.\n{ex.Message}", "Receipts",
+                MessageBox.Show($"Failed to void/refund receipt.\n{ex.Message}", "Receipts",
                     MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
@@ -417,7 +421,8 @@ namespace SihyuPOSPayroll.ViewModels
 
             // ── Header ──
             AddText(StoreName, 16, FontWeights.Bold, TextAlignment.Center, 14);
-            AddText("Official Receipt", 10, null, TextAlignment.Center, 2, Brushes.Gray);
+            AddText(h.IsVoided ? "VOID / REFUND" : "Official Receipt", 10, FontWeights.Bold,
+                TextAlignment.Center, 2, h.IsVoided ? Brushes.DarkRed : Brushes.Gray);
             AddRule(8);
 
             // ── Meta ──

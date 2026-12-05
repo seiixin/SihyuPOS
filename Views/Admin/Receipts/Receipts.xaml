@@ -221,6 +221,7 @@
                     <DataGridTextColumn Header="Table"      Binding="{Binding TableNumber}" Width="1.2*" Visibility="Collapsed"/>
                     <DataGridTextColumn Header="Date"       Binding="{Binding Date}"       Width="2*"/>
                     <DataGridTextColumn Header="Amount"     Binding="{Binding Amount, StringFormat=₱{0:N2}}" Width="1.2*"/>
+                    <DataGridTextColumn Header="Status"     Binding="{Binding Status}" Width="1.1*"/>
                     <DataGridTemplateColumn Header="Actions" Width="Auto" MinWidth="90">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
@@ -230,8 +231,8 @@
                                             Command="{Binding DataContext.PrintCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             CommandParameter="{Binding ReceiptId}"
                                             Style="{StaticResource ReceiptActionButton}"/>
-                                    <Button Content="Delete"
-                                            Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    <Button Content="Void / Refund"
+                                            Command="{Binding DataContext.VoidCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             CommandParameter="{Binding}"
                                             Style="{StaticResource ReceiptDeleteButton}"
                                             Margin="8,0,0,0"/>

@@ -37,6 +37,7 @@ namespace SihyuPOSPayroll.Views.Admin.Inventory
         public string? CategoryName { get; private set; }
         public int     Quantity     { get; private set; }
         public decimal Cost        { get; private set; }
+        public string  Supplier    { get; private set; } = string.Empty;
         public decimal Price        { get; private set; }
         public DateTime? ExpiryDate { get; private set; }
         public string? ImagePath    { get; private set; }
@@ -466,6 +467,7 @@ namespace SihyuPOSPayroll.Views.Admin.Inventory
                            ? null : CategoryComboBox.Text.Trim();
             Quantity     = qty;
             Cost         = cost;
+            Supplier     = SupplierTextBox.Text.Trim();
             Price        = price;
             ExpiryDate   = ExpiryDatePicker.SelectedDate;
             // ImagePath already set via SetImagePath()

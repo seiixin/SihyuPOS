@@ -482,6 +482,16 @@ namespace SihyuPOSPayroll.Views.Cashier.POS
             {
                 // POS always records the order as Paid + Completed
                 Vm.EditingPaymentStatus = PaymentStatus.Paid;
+                Vm.EditingOrder!.PaymentMethod = result.PaymentMethod;
+                Vm.EditingOrder.CashReceived = result.CashReceived;
+                Vm.EditingOrder.ChangeAmount = result.Change;
+                Vm.EditingOrder.PaymentRemarks = result.Remarks;
+                if (result.PaymentMethod == "Credit")
+                {
+                    var customer = new Services.CustomerService().GetOrCreate(result.CustomerName);
+                    Vm.EditingOrder.CustomerId = customer.Id;
+                    Vm.EditingOrder.PaymentRemarks = $"Credit customer: {customer.Name}";
+                }
 
                 int savedOrderId = Vm.SaveEditingAndGetId();
 
@@ -499,6 +509,10 @@ namespace SihyuPOSPayroll.Views.Cashier.POS
                     System.Windows.Media.Color.FromRgb(0x10, 0xB9, 0x81));
 
                 Vm.BeginAdd();
+            }
+            catch (InvalidOperationException ex)
+            {
+                MessageBox.Show(ex.Message, "Insufficient Stock", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
             catch (Exception ex)
             {

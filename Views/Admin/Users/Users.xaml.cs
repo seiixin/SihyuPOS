@@ -76,6 +76,16 @@ namespace SihyuPOSPayroll.Views.Admin.Users
         private void AddUser_Click(object sender, RoutedEventArgs e)
             => OpenDialog(new AddEditUser());
 
+        /// <summary>Opens the edit form for the signed-in admin's own account.</summary>
+        public void OpenEditUser(int userId)
+        {
+            var user = _userService.GetUserById(userId);
+            if (user != null)
+                OpenDialog(new AddEditUser(user));
+            else
+                ToastService.Error("Could not load your admin account.");
+        }
+
         private void EditUser_Click(object sender, RoutedEventArgs e)
         {
             if (sender is FrameworkElement fe && fe.DataContext is UserModel user)

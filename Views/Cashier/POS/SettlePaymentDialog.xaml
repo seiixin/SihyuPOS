@@ -114,7 +114,12 @@
                                      Foreground="#111827" FontSize="13" Margin="0,0,18,0" Checked="PayMethod_Checked"/>
                         <RadioButton x:Name="RbOnline"  Content="Online Banking" GroupName="PM"
                                      Foreground="#111827" FontSize="13"            Checked="PayMethod_Checked"/>
+                        <RadioButton x:Name="RbCredit"  Content="Credit"        GroupName="PM"
+                                     Foreground="#111827" FontSize="13" Checked="PayMethod_Checked"/>
                     </StackPanel>
+
+                    <TextBox x:Name="CustomerNameBox" Visibility="Collapsed" Height="32"
+                             Margin="0,0,0,12" ToolTip="Customer name for credit sale"/>
 
                     <!-- Total -->
                     <TextBlock Text="Total"

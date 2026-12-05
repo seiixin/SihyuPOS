@@ -10,6 +10,12 @@
             public string? TableNumber { get; set; }
             public string  Date        { get; set; } = string.Empty;
             public decimal Amount      { get; set; }
+            public string  Status      { get; set; } = "Active";
+            public string  VoidReason  { get; set; } = string.Empty;
+            public DateTime? VoidedAt  { get; set; }
+            public int? VoidedByUserId { get; set; }
+            public decimal RefundAmount { get; set; }
+            public bool IsVoided => string.Equals(Status, "Voided", StringComparison.OrdinalIgnoreCase);
             public ReceiptDetailsModel? Details { get; set; }
         }
     }
